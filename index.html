@@ -1,702 +1,650 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="fr" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>QC Inspector Pro - أرشفة الجودة</title>
-  <link rel="manifest" href="manifest.json" />
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="theme-color" content="#090d16" />
+  <title>QC Inspector Pro — Local</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://alcdn.msauth.net/browser/2.38.0/js/msal-browser.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <style>
-    body { font-family: 'Cairo', sans-serif; background-color: #f1f5f9; -webkit-tap-highlight-color: transparent; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #1f2937;
+      --border: #2d3748;
+      --accent: #3b82f6;
+      --accent-2: #1d4ed8;
+      --ok: #10b981;
+      --nok: #ef4444;
+      --warn: #f59e0b;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 36px;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(9, 13, 22, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--ok);
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+    .nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .nav button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .nav button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+      margin-bottom: 14px;
+    }
+    .panel-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 0 0 12px;
+      color: #e5e7eb;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 500px) {
+      .row { grid-template-columns: 1fr; }
+    }
+    .field { margin-bottom: 11px; }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .dropzone {
+      border: 1.5px dashed #4b5563;
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 0.88rem;
+      color: #d1d5db;
+    }
+    .thumbs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .thumb-wrap {
+      position: relative;
+      width: 68px;
+      height: 68px;
+    }
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .thumb-del {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: var(--nok);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+    .btn-blue { background: var(--accent); color: #fff; }
+    .btn-green { background: var(--ok); color: #052e16; }
+    .btn-amber { background: var(--warn); color: #1f1300; }
+    .btn-dark { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm {
+      width: auto;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      margin: 0;
+    }
+    .btn-red { background: var(--nok); color: #fff; }
+    .item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .ok { color: var(--ok); font-weight: 700; font-size: 0.82rem; }
+    .nok { color: var(--nok); font-weight: 700; font-size: 0.82rem; }
+    .meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    .notes { font-size: 0.88rem; margin-bottom: 8px; white-space: pre-line; }
+    .item-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .actions-inline { display: flex; gap: 6px; }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ok);
+      color: #052e16;
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 9px 16px;
+      border-radius: 999px;
+      z-index: 200;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .empty { text-align: center; color: var(--muted); padding: 14px 0; font-size: 0.88rem; }
   </style>
 </head>
-<body class="text-slate-800 pb-28">
+<body>
 
-  <!-- Header -->
-  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-lg">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div>
-        <h1 class="text-lg font-extrabold tracking-wide flex items-center gap-2">
-          <span class="bg-blue-600 text-white px-2 py-0.5 rounded text-xs">QC</span>
-          <span>مراقبة الجودة | CEPA/CEPRO</span>
-        </h1>
-        <p id="msStatusText" class="text-[11px] text-slate-400 mt-0.5">غير متصل بحساب Microsoft</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <button onclick="openSettingsModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 p-2 rounded-xl text-xs font-bold flex items-center gap-1">
-          ⚙️ <span>إعدادات الربط</span>
-        </button>
-      </div>
+  <div class="topbar">
+    <div class="brand">
+      <span>QC Inspector Pro</span>
     </div>
-
-    <!-- UEP Tabs -->
-    <div class="bg-slate-800/80 border-t border-slate-700/70">
-      <div class="max-w-3xl mx-auto px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar" id="uepTabsContainer">
-        <!-- UEP Buttons injected via JS -->
-      </div>
-    </div>
-  </header>
-
-  <!-- Main Content -->
-  <main class="max-w-3xl mx-auto px-4 pt-4">
-    <!-- Active UEP Banner -->
-    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 mb-4 flex items-center justify-between">
-      <div>
-        <span class="text-xs font-bold text-blue-600 uppercase">الوحدة الكبرى المحددة (UEP)</span>
-        <h2 id="currentUepTitle" class="text-2xl font-extrabold text-slate-900 mt-0.5">MEF</h2>
-      </div>
-      <div class="flex gap-2">
-        <button onclick="openAddModuleModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl text-sm font-bold shadow-sm transition">
-          + إضافة Module / Pupitre
-        </button>
-        <button onclick="deleteCurrentUep()" title="حذف هذه الوحدة" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-3 py-2 rounded-xl text-sm font-bold border border-rose-200">
-          🗑️
-        </button>
-      </div>
-    </div>
-
-    <!-- Modules / Pupitres List -->
-    <div id="modulesContainer" class="space-y-4">
-      <!-- Modules injected via JS -->
-    </div>
-  </main>
-
-  <!-- Bottom Floating Archive Bar -->
-  <div class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] z-30">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="text-xs">
-        <span class="text-slate-500 block">إجمالي الصور المحفوظة:</span>
-        <span id="totalPhotosCount" class="text-base font-extrabold text-slate-900">0 صورة</span>
-      </div>
-      <div class="flex items-center gap-2">
-        <button onclick="clearAllPhotosPrompt()" class="bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 px-3 py-2.5 rounded-xl text-xs font-bold transition">
-          مسح الكل
-        </button>
-        <button onclick="exportAndSyncArchive()" id="exportBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-sm font-extrabold shadow-md flex items-center gap-1.5 transition">
-          <span>📄 حفظ PDF وإرسال</span>
-        </button>
-      </div>
-    </div>
+    <span class="pill">Stockage Local</span>
   </div>
 
-  <!-- Hidden Native Camera Input -->
-  <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoCaptured(event)" />
-
-  <!-- Modal: Add UEP -->
-  <div id="uepModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl">
-      <h3 class="text-lg font-extrabold text-slate-900 mb-3">إضافة وحدة كبرى جديدة (UEP)</h3>
-      <input type="text" id="newUepInput" placeholder="مثال: MEF أو UEP-X" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold mb-4 focus:outline-none focus:border-blue-600" />
-      <div class="flex justify-end gap-2">
-        <button onclick="closeModal('uepModal')" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100">إلغاء</button>
-        <button onclick="saveNewUep()" class="px-4 py-2 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700">حفظ الوحدة</button>
-      </div>
+  <div class="wrap">
+    <div class="nav">
+      <button id="btnTabForm" class="active" onclick="openView('form')">Nouveau Suivi</button>
+      <button id="btnTabList" onclick="openView('list')">Archives (<span id="recCount">0</span>)</button>
     </div>
-  </div>
 
-  <!-- Modal: Add Module / Pupitre -->
-  <div id="moduleModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl">
-      <h3 class="text-lg font-extrabold text-slate-900 mb-1">إضافة Module أو Pupitre</h3>
-      <p class="text-xs text-slate-500 mb-3">سيتم إضافته داخل الوحدة: <strong id="modalTargetUep" class="text-blue-600"></strong></p>
-      <input type="text" id="newModuleInput" placeholder="مثال: Module 01 أو Pupitre A2" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold mb-4 focus:outline-none focus:border-blue-600" />
-      <div class="flex justify-end gap-2">
-        <button onclick="closeModal('moduleModal')" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100">إلغاء</button>
-        <button onclick="saveNewModule()" class="px-4 py-2 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700">إضافة</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Microsoft Graph Settings -->
-  <div id="settingsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-lg font-extrabold text-slate-900">إعدادات OneDrive و Outlook</h3>
-        <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
-      </div>
-
-      <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-900 mb-4 space-y-1">
-        <p class="font-bold">رابط Redirect URI المطلوب وضعه في Microsoft Entra:</p>
-        <code id="redirectUriDisplay" class="block bg-white px-2 py-1 rounded border border-blue-200 text-[11px] break-all select-all"></code>
-      </div>
-
-      <div class="space-y-3 text-sm">
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Application (Client) ID:</label>
-          <input type="text" id="msClientId" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono" />
+    <!-- Formulaire -->
+    <div id="viewForm">
+      <div class="panel">
+        <h2 class="panel-title">Identification & Zone</h2>
+        <div class="row">
+          <div class="field">
+            <label>Date</label>
+            <input type="date" id="fDate" />
+          </div>
+          <div class="field">
+            <label>Poste / Shift</label>
+            <select id="fShift">
+              <option value="Nuit (23h-07h)">Nuit (23h-07h)</option>
+              <option value="Matin (07h-15h)">Matin (07h-15h)</option>
+              <option value="Soir (15h-23h)">Soir (15h-23h)</option>
+            </select>
+          </div>
         </div>
 
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">اسم مجلد الأرشيف في OneDrive:</label>
-          <input type="text" id="oneDriveFolder" value="Archives_Qualite_CEPA_CEPRO" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+        <div class="row">
+          <div class="field">
+            <label>Type de Contrôle</label>
+            <select id="fType">
+              <option value="CEPA">CEPA</option>
+              <option value="CEPRO">CEPRO</option>
+              <option value="JES PDS">JES PDS</option>
+              <option value="CND">Suivi Défauts CND</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Opérateur / Contrôleur</label>
+            <input type="text" id="fUser" value="ABDELADIM ET-TAYEBY" />
+          </div>
         </div>
 
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">إرسال نسخة عبر Outlook إلى (البريد الإلكتروني):</label>
-          <input type="email" id="outlookRecipient" placeholder="example@domain.com" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+        <div class="row">
+          <div class="field">
+            <label>Unité (UEP)</label>
+            <select id="fUep" onchange="fillModules()"></select>
+          </div>
+          <div class="field">
+            <label>Module</label>
+            <select id="fModule"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Constat & Photos</h2>
+        <div class="row">
+          <div class="field">
+            <label>Référence / Zone / Grabonnage</label>
+            <input type="text" id="fRef" placeholder="Ex: Zone 04 / Grabonnage..." />
+          </div>
+          <div class="field">
+            <label>État</label>
+            <select id="fStatus">
+              <option value="OK">CONFORME (OK)</option>
+              <option value="NOK">NON CONFORME (NOK)</option>
+            </select>
+          </div>
         </div>
 
-        <div class="pt-2 flex flex-col gap-2">
-          <button onclick="saveMsSettings()" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-xl font-bold text-sm">
-            💾 حفظ الإعدادات
-          </button>
-          <button onclick="connectMicrosoftAccount()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2">
-            <span>🔗 تسجيل الدخول وربط حساب Microsoft</span>
-          </button>
+        <div class="field">
+          <label>Observations / Défauts</label>
+          <textarea id="fNotes" rows="3" placeholder="Détails du défaut ou remarque..."></textarea>
         </div>
+
+        <div class="field">
+          <label>Photos (enregistrées localement)</label>
+          <div class="dropzone" onclick="document.getElementById('fPhotos').click()">
+            Ajouter des photos depuis l'appareil
+            <input type="file" id="fPhotos" accept="image/*" multiple hidden onchange="addPhotos(event)" />
+            <div class="thumbs" id="thumbsBox" onclick="event.stopPropagation()"></div>
+          </div>
+        </div>
+
+        <button class="btn btn-blue" onclick="saveItem()">Enregistrer sur le téléphone</button>
+      </div>
+    </div>
+
+    <!-- Archives & Export -->
+    <div id="viewList" style="display:none;">
+      <div class="panel">
+        <h2 class="panel-title">Export Téléphone (Downloads)</h2>
+        <div class="row">
+          <button class="btn btn-green" onclick="downloadPDF()">Export PDF</button>
+          <button class="btn btn-amber" onclick="downloadExcel()">Export Excel</button>
+        </div>
+        <button class="btn btn-blue" onclick="shareReport()">Partager PDF</button>
+        <button class="btn btn-dark" onclick="copyWhatsApp()">Copier résumé WhatsApp</button>
+      </div>
+
+      <div class="panel">
+        <div class="item-top" style="margin-bottom:10px;">
+          <h2 class="panel-title" style="margin:0;">Saisies locales</h2>
+          <button class="btn btn-sm btn-red" onclick="clearAll()">Vider tout</button>
+        </div>
+        <div id="listBox"></div>
       </div>
     </div>
   </div>
 
-  <!-- Loading Overlay -->
-  <div id="loadingOverlay" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs hidden flex-col items-center justify-center z-50 text-white p-6 text-center">
-    <div class="w-12 h-12 border-4 border-blue-400 border-t-transparent rounded-full animate-spin mb-4"></div>
-    <p id="loadingText" class="text-base font-extrabold">جاري المعالجة...</p>
-  </div>
+  <div class="toast" id="toastBox"></div>
 
   <script>
-    // --- 1. Default Factory Structure (Extracted from your UEP list) ---
-    const DEFAULT_STRUCTURE = {
-      "MEF": ["Module 1", "Pupitre 1"],
-      "ARMA": ["Module 1"],
-      "TABCO": ["Module 1"],
-      "CDC G": ["Module 1"],
-      "CDC D": ["Module 1"],
-      "OUV": ["Module 1"],
-      "UAV": ["Module 1"],
-      "ATL6": ["Module 1"],
-      "UAR": ["Module 1"],
-      "PFS": ["Module 1"]
+    const MODULES_BY_UEP = {
+      "MEF": 6,
+      "ARMA": 5,
+      "TABCO": 4,
+      "CDC G": 5,
+      "CDC D": 5,
+      "OUV": 6,
+      "UAV": 4,
+      "ATL6": 6,
+      "UAR": 4,
+      "PFS": 5
     };
 
-    let factoryStructure = JSON.parse(localStorage.getItem("qc_structure")) || DEFAULT_STRUCTURE;
-    let activeUep = Object.keys(factoryStructure)[0] || "MEF";
-    let pendingCaptureTarget = { uep: null, module: null };
-    let db = null;
-    let msalInstance = null;
+    const STORAGE_KEY = "qc_inspector_pro_local_v1";
+    let draftPhotos = [];
+    let items = loadItems();
 
-    // --- 2. IndexedDB Setup (Permanent Local Storage for Photos) ---
-    function initDB() {
-      return new Promise((resolve, reject) => {
-        const request = indexedDB.open("QC_Inspector_DB", 1);
-        request.onupgradeneeded = (e) => {
-          const database = e.target.result;
-          if (!database.objectStoreNames.contains("photos")) {
-            database.createObjectStore("photos", { keyPath: "id", autoIncrement: true });
-          }
-        };
-        request.onsuccess = (e) => {
-          db = e.target.result;
-          resolve(db);
-        };
-        request.onerror = (e) => reject(e);
-      });
-    }
-
-    function savePhotoToDB(photoRecord) {
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction("photos", "readwrite");
-        tx.objectStore("photos").add(photoRecord);
-        tx.oncomplete = () => resolve();
-        tx.onerror = (e) => reject(e);
-      });
-    }
-
-    function getAllPhotosFromDB() {
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction("photos", "readonly");
-        const req = tx.objectStore("photos").getAll();
-        req.onsuccess = () => resolve(req.result || []);
-        req.onerror = (e) => reject(e);
-      });
-    }
-
-    function deletePhotoFromDB(id) {
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction("photos", "readwrite");
-        tx.objectStore("photos").delete(id);
-        tx.oncomplete = () => resolve();
-        tx.onerror = (e) => reject(e);
-      });
-    }
-
-    function clearPhotosDB() {
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction("photos", "readwrite");
-        tx.objectStore("photos").clear();
-        tx.oncomplete = () => resolve();
-        tx.onerror = (e) => reject(e);
-      });
-    }
-
-    // --- 3. UI Rendering ---
-    function saveStructure() {
-      localStorage.setItem("qc_structure", JSON.stringify(factoryStructure));
-    }
-
-    async function renderUI() {
-      const ueps = Object.keys(factoryStructure);
-      if (!ueps.includes(activeUep) && ueps.length > 0) activeUep = ueps[0];
-
-      // Render UEP Tabs
-      const tabsContainer = document.getElementById("uepTabsContainer");
-      tabsContainer.innerHTML = ueps.map(uep => `
-        <button onclick="selectUep('${uep}')"
-          class="px-4 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${
-            uep === activeUep
-              ? 'bg-blue-600 text-white shadow-sm'
-              : 'bg-slate-700/70 text-slate-300 hover:bg-slate-700'
-          }">
-          ${uep}
-        </button>
-      `).join("") + `
-        <button onclick="openAddUepModal()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap hover:bg-emerald-600/30">
-          + UEP
-        </button>
-      `;
-
-      document.getElementById("currentUepTitle").textContent = activeUep || "لا توجد وحدة";
-
-      // Load photos and render Modules
-      const allPhotos = await getAllPhotosFromDB();
-      document.getElementById("totalPhotosCount").textContent = `${allPhotos.length} صورة`;
-
-      const modulesContainer = document.getElementById("modulesContainer");
-      const modules = factoryStructure[activeUep] || [];
-
-      if (modules.length === 0) {
-        modulesContainer.innerHTML = `
-          <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300">
-            <p class="text-slate-500 text-sm font-bold mb-3">لا يوجد أي Module أو Pupitre داخل ${activeUep}</p>
-            <button onclick="openAddModuleModal()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-bold">+ إضافة الآن</button>
-          </div>
-        `;
-        return;
+    function loadItems() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch {
+        return [];
       }
-
-      modulesContainer.innerHTML = modules.map((mod, idx) => {
-        const modPhotos = allPhotos.filter(p => p.uep === activeUep && p.module === mod);
-        return `
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="font-extrabold text-base text-slate-900">${mod}</span>
-                  <span class="bg-blue-100 text-blue-800 text-[11px] font-extrabold px-2 py-0.5 rounded-full">
-                    ${modPhotos.length} صور
-                  </span>
-                </div>
-                <span class="text-[11px] text-slate-500 font-semibold">وثيقة الفحص: CEPA / CEPRO</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <button onclick="triggerCamera('${activeUep}', '${mod}')"
-                  class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-sm flex items-center gap-1.5 transition">
-                  <span>📷 تصوير CEPA/CEPRO</span>
-                </button>
-                <button onclick="deleteModule('${mod}')" title="حذف" class="text-slate-400 hover:text-rose-600 p-1.5 text-sm">
-                  ✕
-                </button>
-              </div>
-            </div>
-
-            ${modPhotos.length > 0 ? `
-              <div class="p-3 grid grid-cols-3 sm:grid-cols-4 gap-2.5">
-                ${modPhotos.map(photo => `
-                  <div class="relative group rounded-xl overflow-hidden border border-slate-200 aspect-square bg-slate-100">
-                    <img src="${photo.dataUrl}" class="w-full h-full object-cover" />
-                    <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-1.5 text-[10px] text-white">
-                      <p class="font-bold truncate">CEPA/CEPRO</p>
-                      <p class="text-slate-300 text-[9px]">${photo.time}</p>
-                    </div>
-                    <button onclick="removeSinglePhoto(${photo.id})"
-                      class="absolute top-1 left-1 bg-rose-600 text-white w-6 h-6 rounded-full text-xs font-bold shadow flex items-center justify-center">
-                      ✕
-                    </button>
-                  </div>
-                `).join("")}
-              </div>
-            ` : `
-              <div class="p-4 text-center text-xs text-slate-400">
-                لم يتم التقاط صور بعد في هذا القسم
-              </div>
-            `}
-          </div>
-        `;
-      }).join("");
     }
 
-    // --- 4. UEP & Module Management ---
-    function selectUep(uep) {
-      activeUep = uep;
-      renderUI();
+    function persistItems() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      document.getElementById("recCount").textContent = items.length;
     }
 
-    function openAddUepModal() {
-      document.getElementById("newUepInput").value = "";
-      document.getElementById("uepModal").classList.replace("hidden", "flex");
+    function toast(msg) {
+      const el = document.getElementById("toastBox");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { el.style.display = "none"; }, 2600);
     }
 
-    function saveNewUep() {
-      const val = document.getElementById("newUepInput").value.trim().toUpperCase();
-      if (!val) return;
-      if (!factoryStructure[val]) {
-        factoryStructure[val] = ["Module 1"];
-        saveStructure();
-      }
-      activeUep = val;
-      closeModal("uepModal");
-      renderUI();
+    function openView(name) {
+      const isForm = name === "form";
+      document.getElementById("viewForm").style.display = isForm ? "block" : "none";
+      document.getElementById("viewList").style.display = isForm ? "none" : "block";
+      document.getElementById("btnTabForm").classList.toggle("active", isForm);
+      document.getElementById("btnTabList").classList.toggle("active", !isForm);
+      if (!isForm) renderList();
     }
 
-    function deleteCurrentUep() {
-      if (!confirm(`هل تريد حذف الوحدة ${activeUep} من القائمة؟`)) return;
-      delete factoryStructure[activeUep];
-      saveStructure();
-      activeUep = Object.keys(factoryStructure)[0] || "";
-      renderUI();
+    function initUEPs() {
+      const sel = document.getElementById("fUep");
+      sel.innerHTML = Object.keys(MODULES_BY_UEP)
+        .map(u => `<option value="${u}">${u}</option>`)
+        .join("");
+      fillModules();
     }
 
-    function openAddModuleModal() {
-      document.getElementById("modalTargetUep").textContent = activeUep;
-      document.getElementById("newModuleInput").value = "";
-      document.getElementById("moduleModal").classList.replace("hidden", "flex");
+    function fillModules() {
+      const uep = document.getElementById("fUep").value;
+      const count = MODULES_BY_UEP[uep] || 4;
+      const modSel = document.getElementById("fModule");
+      modSel.innerHTML = Array.from({ length: count }, (_, i) =>
+        `<option value="Module ${i + 1}">Module ${i + 1}</option>`
+      ).join("");
     }
 
-    function saveNewModule() {
-      const val = document.getElementById("newModuleInput").value.trim();
-      if (!val || !activeUep) return;
-      if (!factoryStructure[activeUep].includes(val)) {
-        factoryStructure[activeUep].push(val);
-        saveStructure();
-      }
-      closeModal("moduleModal");
-      renderUI();
-    }
-
-    function deleteModule(modName) {
-      if (!confirm(`حذف ${modName}؟`)) return;
-      factoryStructure[activeUep] = factoryStructure[activeUep].filter(m => m !== modName);
-      saveStructure();
-      renderUI();
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.replace("flex", "hidden");
-    }
-
-    // --- 5. Camera Capture & Image Compression ---
-    function triggerCamera(uep, moduleName) {
-      pendingCaptureTarget = { uep, module: moduleName };
-      document.getElementById("cameraInput").click();
-    }
-
-    function compressImage(file, maxWidth = 1400, quality = 0.8) {
-      return new Promise((resolve) => {
+    function addPhotos(e) {
+      const files = Array.from(e.target.files || []);
+      files.forEach(file => {
         const reader = new FileReader();
-        reader.onload = (e) => {
+        reader.onload = ev => {
           const img = new Image();
           img.onload = () => {
             const canvas = document.createElement("canvas");
-            let w = img.width;
-            let h = img.height;
-            if (w > maxWidth) {
-              h = Math.round((h * maxWidth) / w);
-              w = maxWidth;
-            }
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL("image/jpeg", quality));
+            const scale = Math.min(1, 800 / img.width);
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            draftPhotos.push(canvas.toDataURL("image/jpeg", 0.72));
+            renderThumbs();
           };
-          img.src = e.target.result;
+          img.src = ev.target.result;
         };
         reader.readAsDataURL(file);
       });
+      e.target.value = "";
     }
 
-    async function handlePhotoCaptured(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      showLoading("جاري حفظ الصورة بجودة عالية...");
-      const compressedDataUrl = await compressImage(file);
-      const now = new Date();
-
-      await savePhotoToDB({
-        uep: pendingCaptureTarget.uep,
-        module: pendingCaptureTarget.module,
-        docType: "CEPA / CEPRO",
-        dataUrl: compressedDataUrl,
-        date: now.toLocaleDateString("fr-FR"),
-        time: now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
-      });
-
-      event.target.value = "";
-      hideLoading();
-      renderUI();
+    function removeDraftPhoto(idx) {
+      draftPhotos.splice(idx, 1);
+      renderThumbs();
     }
 
-    async function removeSinglePhoto(id) {
-      if (!confirm("مسح هذه الصورة؟")) return;
-      await deletePhotoFromDB(id);
-      renderUI();
+    function renderThumbs() {
+      const box = document.getElementById("thumbsBox");
+      box.innerHTML = draftPhotos.map((src, i) => `
+        <div class="thumb-wrap">
+          <img src="${src}" alt="photo" />
+          <button type="button" class="thumb-del" onclick="removeDraftPhoto(${i})">×</button>
+        </div>
+      `).join("");
     }
 
-    async function clearAllPhotosPrompt() {
-      if (!confirm("⚠️ هل أنت متأكد من مسح جميع الصور المحفوظة من الهاتف؟")) return;
-      await clearPhotosDB();
-      renderUI();
-    }
-
-    // --- 6. Microsoft Graph API Integration (OneDrive + Outlook) ---
-    function getMsSettings() {
-      return {
-        clientId: localStorage.getItem("ms_client_id") || "",
-        folder: localStorage.getItem("ms_onedrive_folder") || "Archives_Qualite_CEPA_CEPRO",
-        recipient: localStorage.getItem("ms_outlook_recipient") || ""
+    function saveItem() {
+      const entry = {
+        id: Date.now(),
+        date: document.getElementById("fDate").value,
+        shift: document.getElementById("fShift").value,
+        type: document.getElementById("fType").value,
+        user: document.getElementById("fUser").value.trim() || "Contrôleur",
+        uep: document.getElementById("fUep").value,
+        module: document.getElementById("fModule").value,
+        ref: document.getElementById("fRef").value.trim() || "-",
+        status: document.getElementById("fStatus").value,
+        notes: document.getElementById("fNotes").value.trim() || "-",
+        photos: [...draftPhotos]
       };
+
+      items.unshift(entry);
+      persistItems();
+
+      draftPhotos = [];
+      renderThumbs();
+      document.getElementById("fRef").value = "";
+      document.getElementById("fNotes").value = "";
+      toast("Enregistré localement");
     }
 
-    function openSettingsModal() {
-      const settings = getMsSettings();
-      document.getElementById("redirectUriDisplay").textContent = window.location.origin + window.location.pathname;
-      document.getElementById("msClientId").value = settings.clientId;
-      document.getElementById("oneDriveFolder").value = settings.folder;
-      document.getElementById("outlookRecipient").value = settings.recipient;
-      document.getElementById("settingsModal").classList.replace("hidden", "flex");
+    function deleteItem(id) {
+      items = items.filter(x => x.id !== id);
+      persistItems();
+      renderList();
+      toast("Supprimé");
     }
 
-    function saveMsSettings() {
-      localStorage.setItem("ms_client_id", document.getElementById("msClientId").value.trim());
-      localStorage.setItem("ms_onedrive_folder", document.getElementById("oneDriveFolder").value.trim() || "Archives_Qualite");
-      localStorage.setItem("ms_outlook_recipient", document.getElementById("outlookRecipient").value.trim());
-      initMsal();
-      alert("تم حفظ الإعدادات بنجاح!");
+    function clearAll() {
+      if (!items.length) return;
+      if (!confirm("Effacer toutes les saisies locales ?")) return;
+      items = [];
+      persistItems();
+      renderList();
+      toast("Historique vidé");
     }
 
-    function initMsal() {
-      const { clientId } = getMsSettings();
-      if (!clientId) return;
-      msalInstance = new msal.PublicClientApplication({
-        auth: {
-          clientId: clientId,
-          authority: "https://login.microsoftonline.com/common",
-          redirectUri: window.location.origin + window.location.pathname
-        },
-        cache: { cacheLocation: "localStorage" }
-      });
-      updateMsStatusUI();
-    }
-
-    function updateMsStatusUI() {
-      const statusEl = document.getElementById("msStatusText");
-      if (!msalInstance) {
-        statusEl.textContent = "وضع محلي (اضغط إعدادات الربط لربط OneDrive/Outlook)";
+    function renderList() {
+      const box = document.getElementById("listBox");
+      if (!items.length) {
+        box.innerHTML = `<div class="empty">Aucune saisie enregistrée sur ce téléphone.</div>`;
         return;
       }
-      const accounts = msalInstance.getAllAccounts();
-      if (accounts.length > 0) {
-        statusEl.textContent = `✅ متصل بـ: ${accounts[0].username}`;
-        statusEl.className = "text-[11px] text-emerald-400 mt-0.5 font-bold";
-      } else {
-        statusEl.textContent = "⚠️ Client ID محفوظ — يرجى تسجيل الدخول";
-      }
+
+      box.innerHTML = items.map(x => `
+        <div class="item">
+          <div class="item-top">
+            <strong>${x.type} • ${x.uep} (${x.module})</strong>
+            <span class="${x.status === "NOK" ? "nok" : "ok"}">${x.status}</span>
+          </div>
+          <div class="meta">${x.date} | ${x.shift} | Réf: ${x.ref}</div>
+          <div class="notes">${x.notes}</div>
+          <div class="item-foot">
+            <span class="meta" style="margin:0;">${x.photos.length} photo(s)</span>
+            <div class="actions-inline">
+              <button class="btn btn-sm btn-green" onclick="downloadPDF([${x.id}])">PDF</button>
+              <button class="btn btn-sm btn-red" onclick="deleteItem(${x.id})">Suppr</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
     }
 
-    async function connectMicrosoftAccount() {
-      saveMsSettings();
-      if (!msalInstance) {
-        alert("يرجى إدخال Application (Client) ID أولاً.");
-        return;
-      }
-      try {
-        await msalInstance.loginPopup({
-          scopes: ["User.Read", "Files.ReadWrite", "Mail.Send"]
-        });
-        updateMsStatusUI();
-        closeModal("settingsModal");
-        alert("تم ربط حساب Microsoft بنجاح!");
-      } catch (err) {
-        console.error(err);
-        alert("خطأ في تسجيل الدخول: " + err.message);
-      }
-    }
+    function makePDF(subsetIds) {
+      const list = Array.isArray(subsetIds)
+        ? items.filter(x => subsetIds.includes(x.id))
+        : items;
 
-    async function getGraphToken() {
-      if (!msalInstance) return null;
-      const accounts = msalInstance.getAllAccounts();
-      if (accounts.length === 0) return null;
-      try {
-        const res = await msalInstance.acquireTokenSilent({
-          scopes: ["User.Read", "Files.ReadWrite", "Mail.Send"],
-          account: accounts[0]
-        });
-        return res.accessToken;
-      } catch {
-        const res = await msalInstance.loginPopup({
-          scopes: ["User.Read", "Files.ReadWrite", "Mail.Send"]
-        });
-        return res.accessToken;
-      }
-    }
-
-    // --- 7. Generate PDF & Upload/Send ---
-    async function generateArchivePdf(photos) {
       const { jsPDF } = window.jspdf;
-      const doc = new jsPDF("p", "mm", "a4");
-      const todayStr = new Date().toLocaleDateString("fr-FR");
+      const doc = new jsPDF();
 
-      // Cover Header
-      doc.setFillColor(15, 23, 42);
-      doc.rect(0, 0, 210, 32, "F");
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(18);
-      doc.text("RAPPORT ARCHIVE QUALITE - CEPA / CEPRO", 14, 16);
-      doc.setFontSize(10);
-      doc.text(`Date: ${todayStr} | Total Documents: ${photos.length}`, 14, 25);
+      doc.setFontSize(15);
+      doc.text("QC Inspector Pro - Rapport Qualite", 14, 16);
+      doc.setFontSize(9);
+      doc.text(`Export local : ${new Date().toLocaleString("fr-FR")}`, 14, 22);
 
-      let y = 42;
-      for (let i = 0; i < photos.length; i++) {
-        const p = photos[i];
-        if (y > 220) {
-          doc.addPage();
-          y = 20;
-        }
-
-        doc.setFillColor(241, 245, 249);
-        doc.rect(14, y, 182, 10, "F");
-        doc.setTextColor(15, 23, 42);
-        doc.setFontSize(11);
-        doc.text(`#${i + 1} | UEP: ${p.uep}  >  ${p.module}  |  CEPA/CEPRO (${p.date} ${p.time})`, 17, y + 7);
-        y += 13;
-
-        try {
-          doc.addImage(p.dataUrl, "JPEG", 25, y, 160, 105);
-          y += 113;
-        } catch (e) {
-          y += 10;
-        }
-      }
-
-      return doc.output("blob");
-    }
-
-    function blobToBase64(blob) {
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result.split(",")[1]);
-        reader.readAsDataURL(blob);
+      doc.autoTable({
+        startY: 27,
+        head: [["Date", "Type", "UEP / Module", "Ref", "Etat", "Observations"]],
+        body: list.map(x => [
+          x.date,
+          x.type,
+          `${x.uep} / ${x.module}`,
+          x.ref,
+          x.status,
+          x.notes
+        ]),
+        styles: { fontSize: 8 },
+        headStyles: { fillColor: [17, 24, 39] }
       });
-    }
 
-    async function exportAndSyncArchive() {
-      const photos = await getAllPhotosFromDB();
-      if (photos.length === 0) {
-        alert("لا توجد صور محفوظة لتصديرها!");
-        return;
-      }
-
-      const dateTag = new Date().toISOString().slice(0, 10);
-      const fileName = `Archive_Qualite_CEPA_CEPRO_${dateTag}.pdf`;
-
-      showLoading("جاري إنشاء ملف PDF للأرشيف...");
-      const pdfBlob = await generateArchivePdf(photos);
-
-      // Always trigger local download backup
-      const downloadLink = document.createElement("a");
-      downloadLink.href = URL.createObjectURL(pdfBlob);
-      downloadLink.download = fileName;
-      downloadLink.click();
-
-      // Check Microsoft Graph Sync
-      const token = await getGraphToken();
-      const settings = getMsSettings();
-
-      if (token) {
-        try {
-          showLoading("جاري رفع الملف إلى OneDrive...");
-          const uploadUrl = `https://graph.microsoft.com/v1.0/me/drive/root:/${settings.folder}/${fileName}:/content`;
-          const upRes = await fetch(uploadUrl, {
-            method: "PUT",
-            headers: {
-              "Authorization": `Bearer ${token}`,
-              "Content-Type": "application/pdf"
-            },
-            body: pdfBlob
+      let y = doc.lastAutoTable.finalY + 10;
+      list.forEach(x => {
+        if (x.photos && x.photos.length) {
+          if (y > 235) { doc.addPage(); y = 18; }
+          doc.setFontSize(9.5);
+          doc.text(`${x.type} - ${x.uep} ${x.module} (${x.date})`, 14, y);
+          y += 4;
+          let px = 14;
+          x.photos.forEach(src => {
+            if (px > 150) { px = 14; y += 44; }
+            if (y > 245) { doc.addPage(); y = 18; px = 14; }
+            doc.addImage(src, "JPEG", px, y, 38, 38);
+            px += 43;
           });
-          if (!upRes.ok) throw new Error("فشل الرفع إلى OneDrive");
-
-          if (settings.recipient) {
-            showLoading("جاري إرسال الأرشيف عبر Outlook...");
-            const base64Pdf = await blobToBase64(pdfBlob);
-            const mailRes = await fetch("https://graph.microsoft.com/v1.0/me/sendMail", {
-              method: "POST",
-              headers: {
-                "Authorization": `Bearer ${token}`,
-                "Content-Type": "application/json"
-              },
-              body: JSON.stringify({
-                message: {
-                  subject: `Archive Qualité CEPA/CEPRO - ${dateTag}`,
-                  body: {
-                    contentType: "Text",
-                    content: `Bonjour,
-
-Veuillez trouver ci-joint l'archive qualité (CEPA/CEPRO) du ${dateTag} (${photos.length} documents).
-
-Cordialement.`
-                  },
-                  toRecipients: [{ emailAddress: { address: settings.recipient } }],
-                  attachments: [{
-                    "@odata.type": "#microsoft.graph.fileAttachment",
-                    name: fileName,
-                    contentType: "application/pdf",
-                    contentBytes: base64Pdf
-                  }]
-                },
-                saveToSentItems: "true"
-              })
-            });
-            if (!mailRes.ok) throw new Error("فشل الإرسال عبر Outlook");
-          }
-
-          hideLoading();
-          alert("✅ تم حفظ الـ PDF محلياً، ورفعه إلى OneDrive، وإرساله عبر Outlook بنجاح!");
-        } catch (err) {
-          hideLoading();
-          alert("⚠️ تم تحميل الـ PDF على هاتفك، لكن حدث خطأ في المزامنة السحابية: " + err.message);
+          y += 46;
         }
+      });
+
+      return doc;
+    }
+
+    function downloadPDF(subsetIds) {
+      if (!items.length) return toast("Aucune donnée à exporter");
+      const doc = makePDF(subsetIds);
+      const stamp = new Date().toISOString().slice(0, 10);
+      doc.save(`QC_Report_${stamp}.pdf`);
+      toast("PDF enregistré dans Downloads");
+    }
+
+    function downloadExcel() {
+      if (!items.length) return toast("Aucune donnée à exporter");
+      const rows = items.map(x => ({
+        Date: x.date,
+        Shift: x.shift,
+        Type: x.type,
+        Controleur: x.user,
+        UEP: x.uep,
+        Module: x.module,
+        Reference: x.ref,
+        Etat: x.status,
+        Observations: x.notes,
+        Photos: x.photos.length
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "QC");
+      const stamp = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `QC_Report_${stamp}.xlsx`);
+      toast("Excel enregistré dans Downloads");
+    }
+
+    async function shareReport() {
+      if (!items.length) return toast("Aucune donnée à partager");
+      const doc = makePDF();
+      const stamp = new Date().toISOString().slice(0, 10);
+      const name = `QC_Report_${stamp}.pdf`;
+      const file = new File([doc.output("blob")], name, { type: "application/pdf" });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: name });
+        } catch {}
       } else {
-        hideLoading();
-        alert("✅ تم تحميل ملف PDF على هاتفك بنجاح! (للمزامنة التلقائية مع OneDrive/Outlook، أدخل Client ID من إعدادات الربط).");
+        doc.save(name);
+        toast("PDF téléchargé dans Downloads");
       }
     }
 
-    function showLoading(text) {
-      document.getElementById("loadingText").textContent = text;
-      document.getElementById("loadingOverlay").classList.replace("hidden", "flex");
-    }
+    async function copyWhatsApp() {
+      if (!items.length) return toast("Aucune donnée à copier");
+      const lines = items.slice(0, 15).map(x =>
+        `• [${x.status}] ${x.type} | ${x.uep} (${x.module}) | Réf: ${x.ref}
+  ${x.notes}`
+      ).join("
 
-    function hideLoading() {
-      document.getElementById("loadingOverlay").classList.replace("flex", "hidden");
-    }
+");
+      const msg = `*Suivi Qualité (${new Date().toLocaleDateString("fr-FR")})*
 
-    // --- Boot ---
-    window.addEventListener("DOMContentLoaded", async () => {
-      await initDB();
-      initMsal();
-      renderUI();
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("sw.js").catch(() => {});
+${lines}`;
+
+      try {
+        await navigator.clipboard.writeText(msg);
+        toast("Résumé copié pour WhatsApp");
+      } catch {
+        prompt("Copie le texte :", msg);
       }
-    });
+    }
+
+    document.getElementById("fDate").valueAsDate = new Date();
+    initUEPs();
+    persistItems();
   </script>
 </body>
 </html>
