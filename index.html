@@ -8,10 +8,6 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <script
-    src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"
-    onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js';"
-  ></script>
   <style>
     body {
       background-color: #090e1a;
@@ -235,6 +231,13 @@
     const UEP_LIST = ["MEF", "ARMA", "TABCO", "CDC G", "CDC D", "OUV", "UAV", "ATL6", "UAR", "PFS"];
 
 
+    const MSAL_URLS = [
+      "https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js",
+      "https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js",
+      "https://unpkg.com/@azure/msal-browser@2.38.3/lib/msal-browser.min.js"
+    ];
+
+
     const STORAGE_KEYS = {
       uepWorkspace: "qc_pro_uep_workspace_v3",
       archives: "qc_pro_archives_v3"
@@ -246,6 +249,7 @@
     let activeCaptureTarget = null;
     let msalInstance = null;
     let currentAccount = null;
+    let msalLoadPromise = null;
 
 
     function showToast(msg) {
@@ -253,7 +257,7 @@
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 3600);
     }
 
 
@@ -785,16 +789,49 @@
     }
 
 
-    function ensureMsalLoaded() {
-      if (!window.msal || !window.msal.PublicClientApplication) {
-        throw new Error("مكتبة MSAL لم تُحمَّل (تحقق من الاتصال بالإنترنت أو مانع المحتوى في المتصفح)");
-      }
+    function loadScriptFromUrl(url) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = url;
+        s.async = true;
+        s.onload = () => resolve(url);
+        s.onerror = () => reject(new Error("فشل من: " + url));
+        document.head.appendChild(s);
+      });
     }
 
 
-    function initMsal() {
+    async function ensureMsalLoaded() {
+      if (window.msal && window.msal.PublicClientApplication) {
+        return;
+      }
+      if (!msalLoadPromise) {
+        msalLoadPromise = (async () => {
+          let lastErr = null;
+          for (const url of MSAL_URLS) {
+            try {
+              await loadScriptFromUrl(url);
+              if (window.msal && window.msal.PublicClientApplication) {
+                return;
+              }
+            } catch (err) {
+              lastErr = err;
+            }
+          }
+          msalLoadPromise = null;
+          throw new Error(
+            "تعذر تحميل مكتبة MSAL من جميع المصادر (قد يكون هناك حجب للشبكة أو مانع محتوى في المتصفح)" +
+              (lastErr ? " — " + lastErr.message : "")
+          );
+        })();
+      }
+      await msalLoadPromise;
+    }
+
+
+    async function initMsal() {
       try {
-        ensureMsalLoaded();
+        await ensureMsalLoaded();
         const clientId = document.getElementById("clientIdInput").value.trim() || "7a90e85d-57ab-44a3-bf9e-9423dbfe9b27";
         msalInstance = new window.msal.PublicClientApplication({
           auth: {
@@ -835,8 +872,9 @@
 
     async function signInMicrosoft() {
       try {
-        ensureMsalLoaded();
-        initMsal();
+        showToast("جاري تحميل مكتبة Microsoft...");
+        await ensureMsalLoaded();
+        await initMsal();
         if (!msalInstance) {
           throw new Error("تعذرت تهيئة مكتبة تسجيل الدخول");
         }
@@ -866,8 +904,8 @@
 
 
     async function getGraphToken() {
-      ensureMsalLoaded();
-      initMsal();
+      await ensureMsalLoaded();
+      await initMsal();
       if (!currentAccount) {
         const loginResp = await msalInstance.loginPopup({
           scopes: ["User.Read", "Files.ReadWrite", "Mail.Send"]
