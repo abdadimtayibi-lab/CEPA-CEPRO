@@ -286,6 +286,25 @@
       display: none;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
+    .sub-editor {
+      display: none;
+      background: var(--bg);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px;
+      margin: 6px 0 10px;
+    }
+    .sub-editor.open { display: block; }
+    .sub-editor h4 { margin: 0 0 8px; font-size: 0.82rem; color: #e5e7eb; }
+    .sub-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
+    .sub-row input { margin: 0; padding: 7px 10px; font-size: 0.84rem; }
+    .sub-row .num { color: var(--muted); font-size: 0.75rem; min-width: 18px; text-align: center; }
+    .sub-del {
+      border: none; border-radius: 6px; background: var(--nok); color: #fff;
+      width: 30px; height: 30px; font-weight: 700; cursor: pointer; flex: none;
+    }
+    .sub-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .sub-actions .btn { width: auto; flex: 1 1 45%; margin: 0; padding: 8px 10px; font-size: 0.78rem; }
     .empty { text-align: center; color: var(--muted); padding: 14px 0; font-size: 0.88rem; }
     .hint { font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
   </style>
@@ -343,18 +362,31 @@
         <div class="row">
           <div class="field">
             <label>Unité (UEP)</label>
-            <select id="fUep" onchange="fillModules()"></select>
+            <select id="fUep" onchange="closeSubEditor(); fillModules()"></select>
           </div>
           <div class="field">
             <div class="label-row">
               <label id="moduleLabelText" for="fModule">Module</label>
-              <button type="button" class="mini-link" onclick="toggleModuleTitleEdit()">✏️ Modifier titre</button>
-            </div>
-            <div class="mini-edit-box" id="moduleTitleEditBox">
-              <input type="text" id="moduleTitleInput" placeholder="Ex: Module ou Pupitre..." />
-              <button type="button" class="mini-save-btn" onclick="saveModuleTitle()">OK</button>
+              <button type="button" class="mini-link" onclick="toggleSubEditor()">✏️ Modifier noms</button>
             </div>
             <select id="fModule"></select>
+          </div>
+        </div>
+
+        <div class="sub-editor" id="subEditor">
+          <h4>Sous-unités de <span id="subEditorUep"></span></h4>
+          <div class="field" style="margin-bottom:8px;">
+            <label>Type (ex : Module, Pupitre, Poste...)</label>
+            <input type="text" id="subLabelInput" oninput="editDraft.label = this.value" placeholder="Module ou Pupitre..." />
+          </div>
+          <div id="subRows"></div>
+          <div class="sub-actions">
+            <button type="button" class="btn btn-dark" onclick="addSubRow()">＋ Ajouter</button>
+            <button type="button" class="btn btn-dark" onclick="autoNumberSub()">Renumeroter avec le type</button>
+            <button type="button" class="btn btn-dark" onclick="applyTypeToAll()">Type → toutes les UEP</button>
+            <button type="button" class="btn btn-dark" onclick="resetSub()">Réinitialiser</button>
+            <button type="button" class="btn btn-green" onclick="saveSubEditor()">✔ Enregistrer</button>
+            <button type="button" class="btn btn-dark" onclick="closeSubEditor()">Annuler</button>
           </div>
         </div>
       </div>
@@ -442,29 +474,117 @@
       return localStorage.getItem(TITLE_KEY) || "Module";
     }
 
+    const SUB_KEY = "qc_inspector_pro_sub_units_v1";
+    let subConfig = loadSubConfig();
+    let editDraft = { label: "Module", names: [] };
+
+    function loadSubConfig() {
+      try { return JSON.parse(localStorage.getItem(SUB_KEY) || "{}") || {}; }
+      catch { return {}; }
+    }
+
+    function persistSubConfig() {
+      localStorage.setItem(SUB_KEY, JSON.stringify(subConfig));
+    }
+
+    function esc(v) {
+      return String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function defaultSub(uep) {
+      const n = MODULES_BY_UEP[uep] || 4;
+      return { label: zoneLabel, names: Array.from({ length: n }, (_, i) => `${zoneLabel} ${i + 1}`) };
+    }
+
+    function getSub(uep) {
+      const c = subConfig[uep];
+      if (c && Array.isArray(c.names) && c.names.length) return c;
+      return defaultSub(uep);
+    }
+
     function applyZoneLabel() {
-      document.getElementById("moduleLabelText").textContent = zoneLabel;
-      document.getElementById("moduleTitleInput").value = zoneLabel;
       fillModules();
     }
 
-    function toggleModuleTitleEdit() {
-      const box = document.getElementById("moduleTitleEditBox");
-      box.classList.toggle("open");
-      if (box.classList.contains("open")) {
-        const inp = document.getElementById("moduleTitleInput");
-        inp.value = zoneLabel;
-        inp.focus();
-      }
+    function toggleSubEditor() {
+      const box = document.getElementById("subEditor");
+      if (box.classList.contains("open")) return closeSubEditor();
+      const uep = document.getElementById("fUep").value;
+      const cur = getSub(uep);
+      editDraft = { label: cur.label, names: cur.names.slice() };
+      document.getElementById("subEditorUep").textContent = uep;
+      document.getElementById("subLabelInput").value = editDraft.label;
+      renderSubRows();
+      box.classList.add("open");
     }
 
-    function saveModuleTitle() {
-      const val = document.getElementById("moduleTitleInput").value.trim();
-      zoneLabel = val || "Module";
-      localStorage.setItem(TITLE_KEY, zoneLabel);
-      applyZoneLabel();
-      document.getElementById("moduleTitleEditBox").classList.remove("open");
-      toast(`Titre mis à jour : ${zoneLabel}`);
+    function closeSubEditor() {
+      document.getElementById("subEditor").classList.remove("open");
+    }
+
+    function renderSubRows() {
+      document.getElementById("subRows").innerHTML = editDraft.names.map((n, i) => `
+        <div class="sub-row">
+          <span class="num">${i + 1}</span>
+          <input type="text" value="${esc(n)}" oninput="editDraft.names[${i}] = this.value" />
+          <button type="button" class="sub-del" title="Supprimer" onclick="removeSubRow(${i})">×</button>
+        </div>
+      `).join("");
+    }
+
+    function addSubRow() {
+      const label = (editDraft.label || "").trim() || "Module";
+      editDraft.names.push(`${label} ${editDraft.names.length + 1}`);
+      renderSubRows();
+    }
+
+    function removeSubRow(i) {
+      if (editDraft.names.length <= 1) return toast("Au moins une sous-unité est requise");
+      editDraft.names.splice(i, 1);
+      renderSubRows();
+    }
+
+    function autoNumberSub() {
+      const label = (editDraft.label || "").trim() || "Module";
+      editDraft.names = editDraft.names.map((_, i) => `${label} ${i + 1}`);
+      renderSubRows();
+    }
+
+    function applyTypeToAll() {
+      const label = (editDraft.label || "").trim() || "Module";
+      if (!confirm(`Renommer toutes les UEP en « ${label} 1, 2, 3… » ? (les noms personnalisés seront remplacés)`)) return;
+      Object.keys(MODULES_BY_UEP).forEach(u => {
+        subConfig[u] = { label, names: Array.from({ length: MODULES_BY_UEP[u] }, (_, i) => `${label} ${i + 1}`) };
+      });
+      persistSubConfig();
+      closeSubEditor();
+      fillModules();
+      toast(`Type appliqué à toutes les UEP : ${label}`);
+    }
+
+    function resetSub() {
+      const uep = document.getElementById("fUep").value;
+      delete subConfig[uep];
+      persistSubConfig();
+      const cur = getSub(uep);
+      editDraft = { label: cur.label, names: cur.names.slice() };
+      document.getElementById("subLabelInput").value = editDraft.label;
+      renderSubRows();
+      fillModules();
+      toast("Noms réinitialisés");
+    }
+
+    function saveSubEditor() {
+      const uep = document.getElementById("fUep").value;
+      const label = (editDraft.label || "").trim() || "Module";
+      let names = editDraft.names.map(n => n.trim()).filter(Boolean);
+      if (!names.length) return toast("Ajoutez au moins un nom");
+      if (new Set(names).size !== names.length) return toast("Deux noms identiques : rendez-les uniques");
+      subConfig[uep] = { label, names };
+      persistSubConfig();
+      closeSubEditor();
+      fillModules();
+      toast(`${uep} : noms enregistrés`);
     }
 
     function loadItems() {
@@ -511,11 +631,14 @@
 
     function fillModules() {
       const uep = document.getElementById("fUep").value;
-      const count = MODULES_BY_UEP[uep] || 4;
+      const sub = getSub(uep);
       const modSel = document.getElementById("fModule");
-      modSel.innerHTML = Array.from({ length: count }, (_, i) =>
-        `<option value="${zoneLabel} ${i + 1}">${zoneLabel} ${i + 1}</option>`
-      ).join("");
+      const prev = modSel.value;
+      modSel.innerHTML = sub.names
+        .map(n => `<option value="${esc(n)}">${esc(n)}</option>`)
+        .join("");
+      if (sub.names.includes(prev)) modSel.value = prev;
+      document.getElementById("moduleLabelText").textContent = sub.label;
     }
 
     function addPhotos(e) {
@@ -601,7 +724,7 @@
         type: document.getElementById("fType").value,
         user: document.getElementById("fUser").value.trim() || "Contrôleur",
         uep: document.getElementById("fUep").value,
-        zoneTitle: zoneLabel,
+        zoneTitle: getSub(document.getElementById("fUep").value).label,
         module: document.getElementById("fModule").value,
         ref: document.getElementById("fRef").value.trim() || "-",
         status: document.getElementById("fStatus").value,
