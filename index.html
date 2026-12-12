@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>QC Inspector Pro — CEPRO/CEPA</title>
   <meta name="theme-color" content="#0b1220" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <script src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"><\/script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>
+  <script src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"><\/script>
   <style>
     body {
       background-color: #090e1a;
@@ -39,9 +39,6 @@
       border-radius: 0.85rem;
       font-weight: 700;
     }
-    .btn-primary:active {
-      transform: scale(0.99);
-    }
   </style>
 </head>
 <body class="min-h-screen pb-24">
@@ -49,7 +46,7 @@
   <header class="sticky top-0 z-30 bg-[#0b1220]/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2 min-w-0">
       <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">QC Inspector Pro</h1>
-      <span id="cloudBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/60 whitespace-nowrap">
+      <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/60 whitespace-nowrap">
         Local HD + Cloud
       </span>
     </div>
@@ -84,13 +81,13 @@
         <!-- Opérateur / Contrôleur -->
         <div>
           <label for="operatorInput" class="block text-xs font-semibold text-slate-400 mb-1.5">Opérateur / Contrôleur</label>
-          <input id="operatorInput" type="text" class="input-dark uppercase font-semibold" value="ABDELADIM ET-TAYEBY" oninput="saveDraftMeta()" />
+          <input id="operatorInput" type="text" class="input-dark uppercase font-semibold" value="ABDELADIM ET-TAYEBY" />
         </div>
 
         <!-- Unité (UEP) -->
         <div>
           <label for="uepSelect" class="block text-xs font-semibold text-slate-400 mb-1.5">Unité (UEP)</label>
-          <select id="uepSelect" class="input-dark font-semibold" onchange="saveDraftMeta()">
+          <select id="uepSelect" class="input-dark font-semibold" onchange="renderUepWorkspace()">
             <option value="MEF" selected>MEF</option>
             <option value="ARMA">ARMA</option>
             <option value="TABCO">TABCO</option>
@@ -104,7 +101,7 @@
           </select>
         </div>
 
-        <!-- Dynamic Sub-Unit Title (Module / Pupitre / Custom) -->
+        <!-- Dynamic Sub-Unit Type Title (Module / Pupitre / ANR / Custom) -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <label id="subUnitLabel" for="subUnitCustomInput" class="text-xs font-semibold text-slate-400">Module</label>
@@ -114,65 +111,49 @@
             </button>
           </div>
           <div class="flex gap-2">
-            <input id="subUnitCustomInput" type="text" class="input-dark" value="Module" placeholder="Ex: Module ou Pupitre..." />
+            <input id="subUnitCustomInput" type="text" class="input-dark" value="Module" placeholder="Ex: Module, Pupitre, ANR..." />
             <button type="button" onclick="applySubUnitTitle()" class="px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shrink-0">
               OK
             </button>
           </div>
-          <div class="mt-2">
-            <select id="subUnitItemSelect" class="input-dark font-medium" onchange="saveDraftMeta()"></select>
-          </div>
         </div>
-      </div>
 
-      <!-- Direct Camera Capture Card -->
-      <div class="card p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-sm font-bold text-white">Photos — Prise directe caméra</h2>
-            <p class="text-xs text-slate-400">Appuyez pour ouvrir la caméra et capturer directement la photo</p>
-          </div>
-          <span id="photoCounter" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-950 text-blue-300 border border-blue-800/60">
+        <!-- Add Sub-Unit Button for Current UEP -->
+        <div class="pt-1 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onclick="addSubUnitToCurrentUep()"
+            class="flex-1 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold"
+          >
+            + Ajouter <span id="addBtnTitleText">Module</span> dans <span id="addBtnUepText">MEF</span>
+          </button>
+          <span id="totalUepPhotosBadge" class="text-xs font-bold px-3 py-2.5 rounded-xl bg-slate-800 text-sky-300 border border-slate-700 whitespace-nowrap">
             0 photo
           </span>
         </div>
-
-        <input
-          id="cameraInput"
-          type="file"
-          accept="image/*"
-          capture="environment"
-          class="hidden"
-          onchange="handleCapturedPhoto(event)"
-        />
-
-        <button
-          type="button"
-          onclick="openDirectCamera()"
-          class="w-full py-6 px-4 rounded-2xl border-2 border-dashed border-sky-500/60 bg-sky-950/20 hover:bg-sky-950/35 transition flex flex-col items-center justify-center gap-1.5 text-center"
-        >
-          <span class="text-2xl">📷</span>
-          <span class="text-sm font-bold text-sky-300">Appuyer pour prendre une photo directement</span>
-          <span class="text-[11px] text-slate-400">Haute netteté • Ratio conservé dans le PDF • Séparation claire par UEP</span>
-        </button>
-
-        <p class="text-[11px] text-slate-400">
-          Astuce : utilisez le bouton ↻ sur chaque photo pour la pivoter si nécessaire avant d'enregistrer.
-        </p>
-
-        <!-- Captured Photos Grid -->
-        <div id="photosGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1"></div>
       </div>
 
-      <!-- Save Button -->
-      <button type="button" onclick="saveInspectionEntry()" class="btn-primary w-full py-3.5 px-4 text-sm sm:text-base shadow-lg">
+      <!-- Hidden Camera Input -->
+      <input
+        id="cameraInput"
+        type="file"
+        accept="image/*"
+        capture="environment"
+        class="hidden"
+        onchange="handleCapturedPhoto(event)"
+      />
+
+      <!-- Individual Cards per Sub-Unit (Each has its own photos) -->
+      <div id="subUnitsContainer" class="space-y-4"></div>
+
+      <!-- Save All Current UEP Sub-Units Button -->
+      <button type="button" onclick="saveCurrentUepToArchive()" class="btn-primary w-full py-3.5 px-4 text-sm sm:text-base shadow-lg">
         Enregistrer sur le téléphone
       </button>
     </section>
 
     <!-- TAB 2: ARCHIVES & CLOUD -->
     <section id="viewArchives" class="hidden space-y-4">
-      <!-- Microsoft Entra / OneDrive / Outlook Config -->
       <div class="card p-4 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-bold text-white">Connexion Microsoft (OneDrive & Outlook)</h2>
@@ -186,7 +167,7 @@
           </div>
           <div>
             <label class="block text-[11px] text-slate-400 mb-1">Dossier OneDrive</label>
-            <input id="onedriveFolderInput" type="text" class="input-dark text-xs" value="QC_Inspector_Pro/CEPRO_CEPA" />
+            <input id="onedriveFolderInput" type="text" class="input-dark text-xs" value="Archives_Qualite_CEPA_CEPRO" />
           </div>
         </div>
 
@@ -220,7 +201,6 @@
         </div>
       </div>
 
-      <!-- Saved Records List -->
       <div id="archivesList" class="space-y-3"></div>
     </section>
   </main>
@@ -231,15 +211,18 @@
   <script>
     const CONTROL_TYPE_FIXED = "CEPRO/CEPA";
     const REDIRECT_URI_EXACT = "https://abdadimtayibi-lab.github.io/CEPA-CEPRO/index.html";
+    const UEP_LIST = ["MEF", "ARMA", "TABCO", "CDC G", "CDC D", "OUV", "UAV", "ATL6", "UAR", "PFS"];
+
     const STORAGE_KEYS = {
-      subUnitTitle: "qc_pro_subunit_title_v1",
-      draftPhotos: "qc_pro_draft_photos_v1",
-      archives: "qc_pro_archives_v1",
-      config: "qc_pro_ms_config_v1"
+      subUnitTitle: "qc_pro_subunit_title_v2",
+      uepWorkspace: "qc_pro_uep_workspace_v2",
+      archives: "qc_pro_archives_v2"
     };
 
-    let draftPhotos = [];
+    // workspaceByUep[uep] = [ { id, name, photos: [{ id, dataUrl, width, height, timestamp }] } ]
+    let workspaceByUep = {};
     let archiveRecords = [];
+    let activeCaptureTarget = null; // { uep, subUnitId }
     let msalInstance = null;
     let currentAccount = null;
 
@@ -268,23 +251,30 @@
       return localStorage.getItem(STORAGE_KEYS.subUnitTitle) || "Module";
     }
 
-    function renderSubUnitTitleUI() {
-      const title = getSubUnitTitle();
-      document.getElementById("subUnitLabel").textContent = title;
-      document.getElementById("subUnitCustomInput").value = title;
+    function createDefaultSubUnitsForUep(title) {
+      return [
+        {
+          id: "sub_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          name: `${title} 1`,
+          photos: []
+        }
+      ];
+    }
 
-      const select = document.getElementById("subUnitItemSelect");
-      const currentVal = select.value;
-      select.innerHTML = "";
-      for (let i = 1; i <= 12; i++) {
-        const opt = document.createElement("option");
-        opt.value = `${title} ${i}`;
-        opt.textContent = `${title} ${i}`;
-        select.appendChild(opt);
+    function ensureWorkspaceInitialized() {
+      const title = getSubUnitTitle();
+      for (const uep of UEP_LIST) {
+        if (!Array.isArray(workspaceByUep[uep]) || workspaceByUep[uep].length === 0) {
+          workspaceByUep[uep] = createDefaultSubUnitsForUep(title);
+        }
       }
-      if (currentVal) {
-        const numMatch = currentVal.match(/(\d+)$/);
-        if (numMatch) select.value = `${title} ${numMatch[1]}`;
+    }
+
+    function persistWorkspace() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.uepWorkspace, JSON.stringify(workspaceByUep));
+      } catch (e) {
+        showToast("Stockage local plein : enregistrez ou exportez vos photos");
       }
     }
 
@@ -296,17 +286,76 @@
 
     function applySubUnitTitle() {
       const raw = document.getElementById("subUnitCustomInput").value.trim();
-      const cleaned = raw || "Module";
-      localStorage.setItem(STORAGE_KEYS.subUnitTitle, cleaned);
-      renderSubUnitTitleUI();
-      showToast(`Titre mis à jour : ${cleaned}`);
+      const newTitle = raw || "Module";
+      const oldTitle = getSubUnitTitle();
+      localStorage.setItem(STORAGE_KEYS.subUnitTitle, newTitle);
+
+      // Update default numbered labels ("OldTitle 1" -> "NewTitle 1") while keeping custom names intact
+      for (const uep of UEP_LIST) {
+        const list = workspaceByUep[uep] || [];
+        list.forEach((item, idx) => {
+          const escapedOld = oldTitle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const regex = new RegExp(`^${escapedOld}(\\s+\\d+)?$`, "i");
+          if (regex.test(item.name.trim())) {
+            const match = item.name.trim().match(/(\\d+)$/);
+            const num = match ? match[1] : String(idx + 1);
+            item.name = `${newTitle} ${num}`;
+          }
+        });
+      }
+
+      persistWorkspace();
+      renderUepWorkspace();
+      showToast(`Titre mis à jour : ${newTitle}`);
     }
 
-    function saveDraftMeta() {
-      // Keeps operator, UEP and selected sub-unit synchronized
+    function addSubUnitToCurrentUep() {
+      const uep = document.getElementById("uepSelect").value;
+      const title = getSubUnitTitle();
+      const list = workspaceByUep[uep] || [];
+      const nextIndex = list.length + 1;
+
+      list.push({
+        id: "sub_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        name: `${title} ${nextIndex}`,
+        photos: []
+      });
+
+      workspaceByUep[uep] = list;
+      persistWorkspace();
+      renderUepWorkspace();
+      showToast(`${title} ${nextIndex} ajouté dans ${uep}`);
     }
 
-    function openDirectCamera() {
+    function renameSubUnitItem(subUnitId, newName) {
+      const uep = document.getElementById("uepSelect").value;
+      const list = workspaceByUep[uep] || [];
+      const target = list.find((s) => s.id === subUnitId);
+      if (!target) return;
+      target.name = newName.trim() || target.name;
+      persistWorkspace();
+    }
+
+    function removeSubUnitItem(subUnitId) {
+      const uep = document.getElementById("uepSelect").value;
+      const title = getSubUnitTitle();
+      let list = workspaceByUep[uep] || [];
+      if (list.length <= 1) {
+        // Keep at least one item card in the UEP and clear its photos
+        list[0].photos = [];
+        list[0].name = `${title} 1`;
+      } else {
+        list = list.filter((s) => s.id !== subUnitId);
+      }
+      workspaceByUep[uep] = list;
+      persistWorkspace();
+      renderUepWorkspace();
+      showToast("Élément mis à jour");
+    }
+
+    function triggerCameraForSubUnit(subUnitId) {
+      const uep = document.getElementById("uepSelect").value;
+      activeCaptureTarget = { uep, subUnitId };
       const input = document.getElementById("cameraInput");
       input.value = "";
       input.click();
@@ -314,7 +363,13 @@
 
     function handleCapturedPhoto(event) {
       const file = event.target.files && event.target.files[0];
-      if (!file) return;
+      if (!file || !activeCaptureTarget) return;
+
+      const { uep, subUnitId } = activeCaptureTarget;
+      const list = workspaceByUep[uep] || [];
+      const subUnit = list.find((s) => s.id === subUnitId);
+      if (!subUnit) return;
+
       const reader = new FileReader();
       reader.onload = function (e) {
         const img = new Image();
@@ -337,27 +392,30 @@
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, w, h);
           const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
-          draftPhotos.push({
-            id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+
+          subUnit.photos.push({
+            id: "ph_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
             dataUrl,
             width: w,
             height: h,
-            rotation: 0,
-            uep: document.getElementById("uepSelect").value,
-            subUnit: document.getElementById("subUnitItemSelect").value,
             timestamp: new Date().toISOString()
           });
-          persistDraftPhotos();
-          renderPhotosGrid();
-          showToast("Photo ajoutée avec succès");
+
+          persistWorkspace();
+          renderUepWorkspace();
+          showToast(`Photo ajoutée à ${subUnit.name}`);
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    function rotatePhoto(id) {
-      const photo = draftPhotos.find((p) => p.id === id);
+    function rotateSubUnitPhoto(subUnitId, photoId) {
+      const uep = document.getElementById("uepSelect").value;
+      const list = workspaceByUep[uep] || [];
+      const subUnit = list.find((s) => s.id === subUnitId);
+      if (!subUnit) return;
+      const photo = subUnit.photos.find((p) => p.id === photoId);
       if (!photo) return;
 
       const img = new Image();
@@ -372,76 +430,156 @@
         photo.dataUrl = canvas.toDataURL("image/jpeg", 0.88);
         photo.width = canvas.width;
         photo.height = canvas.height;
-        persistDraftPhotos();
-        renderPhotosGrid();
+        persistWorkspace();
+        renderUepWorkspace();
       };
       img.src = photo.dataUrl;
     }
 
-    function removeDraftPhoto(id) {
-      draftPhotos = draftPhotos.filter((p) => p.id !== id);
-      persistDraftPhotos();
-      renderPhotosGrid();
+    function deleteSubUnitPhoto(subUnitId, photoId) {
+      const uep = document.getElementById("uepSelect").value;
+      const list = workspaceByUep[uep] || [];
+      const subUnit = list.find((s) => s.id === subUnitId);
+      if (!subUnit) return;
+      subUnit.photos = subUnit.photos.filter((p) => p.id !== photoId);
+      persistWorkspace();
+      renderUepWorkspace();
     }
 
-    function persistDraftPhotos() {
-      try {
-        localStorage.setItem(STORAGE_KEYS.draftPhotos, JSON.stringify(draftPhotos));
-      } catch (err) {
-        showToast("Stockage local plein : enregistrez ou exportez vos photos");
-      }
-    }
+    function renderUepWorkspace() {
+      const title = getSubUnitTitle();
+      const uep = document.getElementById("uepSelect").value;
+      document.getElementById("subUnitLabel").textContent = title;
+      document.getElementById("subUnitCustomInput").value = title;
+      document.getElementById("addBtnTitleText").textContent = title;
+      document.getElementById("addBtnUepText").textContent = uep;
 
-    function renderPhotosGrid() {
-      const grid = document.getElementById("photosGrid");
-      const counter = document.getElementById("photoCounter");
-      counter.textContent = `${draftPhotos.length} photo${draftPhotos.length > 1 ? "s" : ""}`;
-      grid.innerHTML = "";
+      const list = workspaceByUep[uep] || [];
+      const totalPhotos = list.reduce((acc, s) => acc + (s.photos ? s.photos.length : 0), 0);
+      document.getElementById("totalUepPhotosBadge").textContent = `${totalPhotos} photo${totalPhotos > 1 ? "s" : ""}`;
 
-      draftPhotos.forEach((p, idx) => {
+      const container = document.getElementById("subUnitsContainer");
+      container.innerHTML = "";
+
+      list.forEach((sub) => {
         const card = document.createElement("div");
-        card.className = "relative rounded-xl overflow-hidden border border-slate-700 bg-slate-900";
-        card.innerHTML = `
-          <img src="${p.dataUrl}" alt="Photo ${idx + 1}" class="w-full h-36 object-cover" />
-          <div class="p-1.5 flex items-center justify-between gap-1 bg-slate-950/90 text-[10px]">
-            <span class="font-bold text-sky-300 truncate">${p.uep} • ${p.subUnit}</span>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" onclick="rotatePhoto('${p.id}')" class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-bold">↻</button>
-              <button type="button" onclick="removeDraftPhoto('${p.id}')" class="px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 font-bold">✕</button>
+        card.className = "card p-4 space-y-3";
+
+        const photosHtml = (sub.photos || [])
+          .map(
+            (ph, i) => `
+            <div class="relative rounded-xl overflow-hidden border border-slate-700 bg-slate-900">
+              <img src="${ph.dataUrl}" alt="${sub.name} photo ${i + 1}" class="w-full h-36 object-cover" />
+              <div class="p-1.5 flex items-center justify-between gap-1 bg-slate-950/90 text-[10px]">
+                <span class="font-bold text-slate-300">#${i + 1}</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="rotateSubUnitPhoto('${sub.id}', '${ph.id}')" class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-bold">↻</button>
+                  <button type="button" onclick="deleteSubUnitPhoto('${sub.id}', '${ph.id}')" class="px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 font-bold">✕</button>
+                </div>
+              </div>
             </div>
+          `
+          )
+          .join("");
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <input
+              type="text"
+              value="${escapeHtmlAttr(sub.name)}"
+              onchange="renameSubUnitItem('${sub.id}', this.value)"
+              class="input-dark font-bold text-white py-2 text-sm flex-1"
+              aria-label="Nom de l'élément"
+            />
+            <span class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-800 text-emerald-300 border border-slate-700 shrink-0">
+              ${(sub.photos || []).length} photo${(sub.photos || []).length > 1 ? "s" : ""}
+            </span>
+            <button
+              type="button"
+              onclick="removeSubUnitItem('${sub.id}')"
+              class="px-3 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 text-xs font-bold border border-rose-800/60 shrink-0"
+            >
+              ✕
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onclick="triggerCameraForSubUnit('${sub.id}')"
+            class="w-full py-4 px-3 rounded-xl border-2 border-dashed border-sky-500/60 bg-sky-950/20 hover:bg-sky-950/35 transition flex items-center justify-center gap-2 text-sky-300 font-bold text-sm"
+          >
+            <span>📷</span>
+            <span>Photo pour ${escapeHtmlText(sub.name)} (${escapeHtmlText(uep)})</span>
+          </button>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            ${photosHtml}
           </div>
         `;
-        grid.appendChild(card);
+
+        container.appendChild(card);
       });
     }
 
-    function saveInspectionEntry() {
-      if (draftPhotos.length === 0) {
-        showToast("Ajoutez au moins une photo avant d'enregistrer");
+    function escapeHtmlText(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function escapeHtmlAttr(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function saveCurrentUepToArchive() {
+      const uep = document.getElementById("uepSelect").value;
+      const list = workspaceByUep[uep] || [];
+      const itemsWithPhotos = list.filter((s) => Array.isArray(s.photos) && s.photos.length > 0);
+
+      if (itemsWithPhotos.length === 0) {
+        showToast(`Ajoutez au moins une photo dans ${uep} avant d'enregistrer`);
         return;
       }
+
+      const operator = (document.getElementById("operatorInput").value || "ABDELADIM ET-TAYEBY").trim().toUpperCase();
+      const createdAt = new Date().toLocaleString("fr-FR");
+
+      const flattenedPhotos = [];
+      for (const item of itemsWithPhotos) {
+        for (const ph of item.photos) {
+          flattenedPhotos.push({
+            ...ph,
+            uep,
+            subUnitName: item.name
+          });
+        }
+      }
+
       const record = {
         id: "QC_" + Date.now(),
         controlType: CONTROL_TYPE_FIXED,
-        operator: (document.getElementById("operatorInput").value || "ABDELADIM ET-TAYEBY").trim().toUpperCase(),
-        uep: document.getElementById("uepSelect").value,
-        subUnitTitle: getSubUnitTitle(),
-        subUnitItem: document.getElementById("subUnitItemSelect").value,
-        createdAt: new Date().toLocaleString("fr-FR"),
-        photos: draftPhotos.map((p) => ({
-          ...p,
-          uep: document.getElementById("uepSelect").value,
-          subUnit: document.getElementById("subUnitItemSelect").value
-        }))
+        operator,
+        uep,
+        subUnitTypeTitle: getSubUnitTitle(),
+        subUnitsSummary: itemsWithPhotos.map((s) => `${s.name} (${s.photos.length})`).join(" • "),
+        createdAt,
+        photos: flattenedPhotos
       };
 
       archiveRecords.unshift(record);
       localStorage.setItem(STORAGE_KEYS.archives, JSON.stringify(archiveRecords));
-      draftPhotos = [];
-      persistDraftPhotos();
-      renderPhotosGrid();
+
+      // Reset photos for saved UEP while keeping its cards
+      workspaceByUep[uep] = list.map((s) => ({ ...s, photos: [] }));
+      persistWorkspace();
+      renderUepWorkspace();
       updateArchiveCount();
-      showToast("Enregistré sur le téléphone avec succès");
+      showToast(`Enregistré (${uep} — ${flattenedPhotos.length} photo(s))`);
     }
 
     function deleteArchiveRecord(id) {
@@ -467,9 +605,10 @@
           <div class="card p-4 space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <div class="text-sm font-extrabold text-white">${r.uep} — ${r.subUnitItem}</div>
-                <div class="text-xs text-emerald-400 font-semibold">${r.controlType} • ${r.operator}</div>
-                <div class="text-[11px] text-slate-400">${r.createdAt} • ${r.photos.length} photo(s)</div>
+                <div class="text-sm font-extrabold text-white">UEP : ${escapeHtmlText(r.uep)}</div>
+                <div class="text-xs text-sky-300 font-semibold">${escapeHtmlText(r.subUnitsSummary || "")}</div>
+                <div class="text-xs text-emerald-400 font-semibold">${escapeHtmlText(r.controlType)} • ${escapeHtmlText(r.operator)}</div>
+                <div class="text-[11px] text-slate-400">${escapeHtmlText(r.createdAt)} • ${r.photos.length} photo(s)</div>
               </div>
               <button type="button" onclick="deleteArchiveRecord('${r.id}')" class="px-2.5 py-1 rounded-lg bg-rose-950 text-rose-300 text-xs font-bold border border-rose-800/50">
                 Supprimer
@@ -481,7 +620,7 @@
         .join("");
     }
 
-    // Build PDF with bold, high-contrast UEP section banner whenever UEP changes
+    // Build PDF with bold, high-contrast UEP separator banner whenever UEP changes
     function buildGroupedPdfDoc() {
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
@@ -490,62 +629,57 @@
       const margin = 12;
       let y = 14;
 
-      const allItems = [];
-      archiveRecords.forEach((rec) => {
-        (rec.photos || []).forEach((ph, index) => {
-          allItems.push({
+      const allPhotos = [];
+      for (const rec of archiveRecords) {
+        for (const ph of rec.photos || []) {
+          allPhotos.push({
             uep: ph.uep || rec.uep || "N/A",
-            subUnit: ph.subUnit || rec.subUnitItem || "",
+            subUnitName: ph.subUnitName || "",
             operator: rec.operator || "ABDELADIM ET-TAYEBY",
             controlType: rec.controlType || CONTROL_TYPE_FIXED,
             createdAt: rec.createdAt || "",
-            photoIndex: index + 1,
             dataUrl: ph.dataUrl,
             width: ph.width || 4,
             height: ph.height || 3
           });
-        });
-      });
-
-      if (!allItems.length) {
-        return null;
+        }
       }
 
-      // Sort by UEP so photos of each UEP are grouped cleanly together
-      allItems.sort((a, b) => String(a.uep).localeCompare(String(b.uep)));
+      if (!allPhotos.length) return null;
+
+      allPhotos.sort((a, b) => String(a.uep).localeCompare(String(b.uep)));
 
       let lastUep = null;
 
-      for (const item of allItems) {
+      for (const item of allPhotos) {
         if (item.uep !== lastUep) {
-          // Start a fresh page for a new UEP so each unit is unmistakable
           if (lastUep !== null) {
             doc.addPage();
           }
           y = 14;
           lastUep = item.uep;
 
-          // Bold, clear UEP separator banner
+          // Bold UEP section banner
           doc.setFillColor(15, 23, 42);
-          doc.roundedRect(margin, y, pageW - margin * 2, 18, 3, 3, "F");
+          doc.roundedRect(margin, y, pageW - margin * 2, 19, 3, 3, "F");
           doc.setDrawColor(16, 185, 129);
-          doc.setLineWidth(1.2);
-          doc.line(margin, y, margin, y + 18);
+          doc.setLineWidth(1.4);
+          doc.line(margin, y, margin, y + 19);
 
           doc.setTextColor(255, 255, 255);
           doc.setFont("helvetica", "bold");
-          doc.setFontSize(15);
+          doc.setFontSize(16);
           doc.text(`UNITE (UEP) : ${String(item.uep).toUpperCase()}`, margin + 6, y + 8.5);
 
           doc.setFontSize(9.5);
           doc.setTextColor(110, 231, 183);
-          doc.text(`Type: ${item.controlType}   |   Controleur: ${item.operator}`, margin + 6, y + 14.5);
+          doc.text(`Controle : ${item.controlType}   |   Operateur : ${item.operator}`, margin + 6, y + 15);
 
-          y += 24;
+          y += 25;
         }
 
         const maxW = pageW - margin * 2;
-        const maxH = 92;
+        const maxH = 90;
         const ratio = Math.min(maxW / item.width, maxH / item.height);
         const drawW = item.width * ratio;
         const drawH = item.height * ratio;
@@ -554,26 +688,25 @@
           doc.addPage();
           y = 14;
 
-          // Repeat clear UEP header strip on continuation page
           doc.setFillColor(30, 41, 59);
           doc.rect(margin, y, pageW - margin * 2, 10, "F");
           doc.setTextColor(255, 255, 255);
           doc.setFont("helvetica", "bold");
           doc.setFontSize(11);
-          doc.text(`UEP : ${String(item.uep).toUpperCase()} (Suite)`, margin + 4, y + 6.8);
+          doc.text(`UNITE (UEP) : ${String(item.uep).toUpperCase()} (Suite)`, margin + 4, y + 6.8);
           y += 15;
         }
 
         doc.setTextColor(15, 23, 42);
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(10);
-        doc.text(`${item.uep} — ${item.subUnit} (${item.createdAt})`, margin, y);
+        doc.setFontSize(10.5);
+        doc.text(`[${item.uep}] ${item.subUnitName} — ${item.createdAt}`, margin, y);
         y += 3;
 
         try {
           doc.addImage(item.dataUrl, "JPEG", margin, y, drawW, drawH);
         } catch (e) {
-          doc.text("[Image non disponible]", margin, y + 6);
+          doc.text("[Image indisponible]", margin, y + 6);
         }
         y += drawH + 8;
       }
@@ -587,8 +720,7 @@
         showToast("Aucune photo enregistrée pour générer le PDF");
         return;
       }
-      const filename = `QC_CEPRO_CEPA_${Date.now()}.pdf`;
-      doc.save(filename);
+      doc.save(`QC_CEPRO_CEPA_${Date.now()}.pdf`);
       showToast("PDF HD généré avec séparateurs UEP clairs");
     }
 
@@ -597,19 +729,15 @@
         showToast("Aucune donnée à exporter en Excel");
         return;
       }
-      const rows = [];
-      archiveRecords.forEach((r) => {
-        rows.push({
-          ID: r.id,
-          Type_Controle: r.controlType,
-          Operateur: r.operator,
-          UEP: r.uep,
-          Titre_Sous_Unite: r.subUnitTitle,
-          Element: r.subUnitItem,
-          Nombre_Photos: (r.photos || []).length,
-          Date: r.createdAt
-        });
-      });
+      const rows = archiveRecords.map((r) => ({
+        ID: r.id,
+        Type_Controle: r.controlType,
+        Operateur: r.operator,
+        UEP: r.uep,
+        Elements: r.subUnitsSummary,
+        Nombre_Photos: (r.photos || []).length,
+        Date: r.createdAt
+      }));
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "CEPRO_CEPA");
@@ -705,7 +833,7 @@
           return;
         }
         const token = await getGraphToken();
-        const folder = (document.getElementById("onedriveFolderInput").value || "QC_Inspector_Pro").replace(/^\/+|\/+$/g, "");
+        const folder = (document.getElementById("onedriveFolderInput").value || "Archives_Qualite_CEPA_CEPRO").replace(/^\/+|\/+$/g, "");
         const fileName = `QC_CEPRO_CEPA_${Date.now()}.pdf`;
         const arrayBuffer = doc.output("arraybuffer");
 
@@ -760,20 +888,19 @@
       }
     }
 
-    // Boot
     (function boot() {
       try {
-        draftPhotos = JSON.parse(localStorage.getItem(STORAGE_KEYS.draftPhotos) || "[]");
+        workspaceByUep = JSON.parse(localStorage.getItem(STORAGE_KEYS.uepWorkspace) || "{}");
       } catch (e) {
-        draftPhotos = [];
+        workspaceByUep = {};
       }
       try {
         archiveRecords = JSON.parse(localStorage.getItem(STORAGE_KEYS.archives) || "[]");
       } catch (e) {
         archiveRecords = [];
       }
-      renderSubUnitTitleUI();
-      renderPhotosGrid();
+      ensureWorkspaceInitialized();
+      renderUepWorkspace();
       updateArchiveCount();
       initMsal();
     })();
