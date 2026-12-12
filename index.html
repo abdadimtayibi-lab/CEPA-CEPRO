@@ -641,38 +641,51 @@
       document.getElementById("moduleLabelText").textContent = sub.label;
     }
 
-    function addPhotos(e) {
-      const files = Array.from(e.target.files || []);
-      files.forEach(file => {
-        const reader = new FileReader();
-        reader.onload = ev => {
-          const img = new Image();
-          img.onload = () => {
-            const maxSide = 1600;
-            const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-            const w = Math.round(img.width * scale);
-            const h = Math.round(img.height * scale);
-
-            const canvas = document.createElement("canvas");
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext("2d");
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = "high";
-            ctx.drawImage(img, 0, 0, w, h);
-
-            draftPhotos.push({
-              dataUrl: canvas.toDataURL("image/jpeg", 0.90),
-              width: w,
-              height: h
-            });
-            renderThumbs();
-          };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
+    async function loadOriented(file) {
+      if (window.createImageBitmap) {
+        try {
+          const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+          return { src: bmp, w: bmp.width, h: bmp.height };
+        } catch (err) {}
+      }
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => resolve({ src: img, w: img.naturalWidth, h: img.naturalHeight });
+        img.onerror = reject;
+        img.src = url;
       });
+    }
+
+    async function addPhotos(e) {
+      const files = Array.from(e.target.files || []);
       e.target.value = "";
+      for (const file of files) {
+        try {
+          const { src, w: ow, h: oh } = await loadOriented(file);
+          const scale = Math.min(1, 1600 / Math.max(ow, oh));
+          const w = Math.round(ow * scale);
+          const h = Math.round(oh * scale);
+
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(src, 0, 0, w, h);
+          if (src.close) src.close();
+
+          draftPhotos.push({
+            dataUrl: canvas.toDataURL("image/jpeg", 0.90),
+            width: w,
+            height: h
+          });
+        } catch (err) {
+          toast("Photo illisible");
+        }
+      }
+      renderThumbs();
     }
 
     function rotateDraftPhoto(idx) {
@@ -825,9 +838,8 @@
 
         x.photos.forEach((photoObj, pIdx) => {
           const src = typeof photoObj === "string" ? photoObj : photoObj.dataUrl;
-          const origW = photoObj.width || 1600;
-          const origH = photoObj.height || 1200;
-          const ratio = origW / origH;
+          const props = doc.getImageProperties(src);
+          const ratio = props.width / props.height;
 
           let drawW = maxImgW;
           let drawH = drawW / ratio;
