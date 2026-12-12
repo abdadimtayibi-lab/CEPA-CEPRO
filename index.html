@@ -239,8 +239,8 @@
 
 
     const STORAGE_KEYS = {
-      uepWorkspace: "qc_pro_uep_workspace_v3",
-      archives: "qc_pro_archives_v3"
+      uepWorkspace: "qc_pro_uep_workspace_v4",
+      archives: "qc_pro_archives_v4"
     };
 
 
@@ -381,7 +381,8 @@
       reader.onload = function (e) {
         const img = new Image();
         img.onload = function () {
-          const maxDim = 1600;
+          // High-resolution cap (2048px) for crisp text & details in PDF
+          const maxDim = 2048;
           let w = img.width;
           let h = img.height;
           if (w > maxDim || h > maxDim) {
@@ -397,8 +398,10 @@
           canvas.width = w;
           canvas.height = h;
           const ctx = canvas.getContext("2d");
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
           ctx.drawImage(img, 0, 0, w, h);
-          const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.94);
 
 
           subUnit.photos.push({
@@ -412,7 +415,7 @@
 
           persistWorkspace();
           renderUepWorkspace();
-          showToast(`Photo ajoutée à ${subUnit.name}`);
+          showToast(`Photo HD ajoutée à ${subUnit.name}`);
         };
         img.src = e.target.result;
       };
@@ -435,10 +438,12 @@
         canvas.width = img.height;
         canvas.height = img.width;
         const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
         ctx.translate(canvas.width / 2, canvas.height / 2);
         ctx.rotate((90 * Math.PI) / 180);
         ctx.drawImage(img, -img.width / 2, -img.height / 2);
-        photo.dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+        photo.dataUrl = canvas.toDataURL("image/jpeg", 0.94);
         photo.width = canvas.width;
         photo.height = canvas.height;
         persistWorkspace();
@@ -648,13 +653,13 @@
     }
 
 
+    // PDF with max 2 crisp photos per page, clear UEP banner, and no "Operateur" prefix before name
     function buildGroupedPdfDoc() {
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
       const pageW = doc.internal.pageSize.getWidth();
       const pageH = doc.internal.pageSize.getHeight();
       const margin = 10;
-      let y = 12;
 
 
       const allPhotos = [];
@@ -681,74 +686,92 @@
 
 
       let lastUep = null;
+      let photosOnCurrentPage = 0;
+      let docIndex = 0;
+      let y = 12;
+
+
+      function drawUepHeader(uepName, controlType, operator, isContinuation) {
+        y = 12;
+        doc.setFillColor(15, 23, 42);
+        doc.roundedRect(margin, y, pageW - margin * 2, 18, 3, 3, "F");
+        doc.setDrawColor(16, 185, 129);
+        doc.setLineWidth(1.4);
+        doc.line(margin, y, margin, y + 18);
+
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(15.5);
+        const suffix = isContinuation ? " (Suite)" : "";
+        doc.text(`UNITE (UEP) : ${String(uepName).toUpperCase()}${suffix}`, margin + 6, y + 8.2);
+
+
+        doc.setFontSize(9.5);
+        doc.setTextColor(110, 231, 183);
+        doc.text(`${controlType}   |   ${operator}`, margin + 6, y + 14.5);
+
+
+        y += 23;
+      }
 
 
       for (const item of allPhotos) {
-        if (item.uep !== lastUep) {
+        docIndex += 1;
+        const uepChanged = item.uep !== lastUep;
+
+
+        if (uepChanged) {
           if (lastUep !== null) {
             doc.addPage();
           }
-          y = 12;
           lastUep = item.uep;
-
-
-          doc.setFillColor(15, 23, 42);
-          doc.roundedRect(margin, y, pageW - margin * 2, 19, 3, 3, "F");
-          doc.setDrawColor(16, 185, 129);
-          doc.setLineWidth(1.4);
-          doc.line(margin, y, margin, y + 19);
-
-
-          doc.setTextColor(255, 255, 255);
-          doc.setFont("helvetica", "bold");
-          doc.setFontSize(16);
-          doc.text(`UNITE (UEP) : ${String(item.uep).toUpperCase()}`, margin + 6, y + 8.5);
-
-
-          doc.setFontSize(10);
-          doc.setTextColor(110, 231, 183);
-          doc.text(`Controle : ${item.controlType}   |   ${item.operator}`, margin + 6, y + 15);
-
-
-          y += 24;
+          photosOnCurrentPage = 0;
+          drawUepHeader(item.uep, item.controlType, item.operator, false);
+        } else if (photosOnCurrentPage >= 2) {
+          // Strictly max 2 clear photos per page
+          doc.addPage();
+          photosOnCurrentPage = 0;
+          drawUepHeader(item.uep, item.controlType, item.operator, true);
         }
 
 
+        // Caption bar above photo
+        doc.setFillColor(241, 245, 249);
+        doc.rect(margin, y, pageW - margin * 2, 6.5, "F");
+        doc.setTextColor(15, 23, 42);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9.5);
+        doc.text(
+          `#${docIndex} | UEP: ${item.uep} > ${item.subUnitName} | ${item.controlType} (${item.createdAt})`,
+          margin + 2,
+          y + 4.4
+        );
+        y += 8.5;
+
+
+        // Allocate half of remaining usable page height (for 2 photos per page)
+        const remainingH = pageH - margin - y;
+        const slotH = Math.max(55, (remainingH - (photosOnCurrentPage === 0 ? 8 : 0)) / (2 - photosOnCurrentPage) - 4);
         const maxW = pageW - margin * 2;
-        const maxH = 195;
+        const maxH = Math.min(112, slotH);
+
+
         const ratio = Math.min(maxW / item.width, maxH / item.height);
         const drawW = item.width * ratio;
         const drawH = item.height * ratio;
-
-
-        if (y + drawH + 10 > pageH - margin) {
-          doc.addPage();
-          y = 12;
-
-
-          doc.setFillColor(30, 41, 59);
-          doc.rect(margin, y, pageW - margin * 2, 10, "F");
-          doc.setTextColor(255, 255, 255);
-          doc.setFont("helvetica", "bold");
-          doc.setFontSize(11);
-          doc.text(`UNITE (UEP) : ${String(item.uep).toUpperCase()} (Suite)`, margin + 4, y + 6.8);
-          y += 14;
-        }
-
-
-        doc.setTextColor(15, 23, 42);
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(10.5);
-        doc.text(`[${item.uep}] ${item.subUnitName} — ${item.createdAt}`, margin, y);
-        y += 3;
+        const centeredX = margin + (maxW - drawW) / 2;
 
 
         try {
-          doc.addImage(item.dataUrl, "JPEG", margin, y, drawW, drawH);
+          doc.addImage(item.dataUrl, "JPEG", centeredX, y, drawW, drawH, undefined, "SLOW");
         } catch (e) {
           doc.text("[Image indisponible]", margin, y + 6);
         }
-        y += drawH + 8;
+
+
+        y += drawH + 6;
+        photosOnCurrentPage += 1;
       }
 
 
@@ -762,8 +785,8 @@
         showToast("Aucune photo enregistrée pour générer le PDF");
         return;
       }
-      doc.save(`QC_CEPRO_CEPA_${Date.now()}.pdf`);
-      showToast("PDF HD généré avec séparateurs UEP clairs");
+      doc.save(`Archive_Qualite_CEPA_CEPRO_${Date.now()}.pdf`);
+      showToast("PDF HD généré (2 photos max / page)");
     }
 
 
@@ -938,7 +961,7 @@
         }
         const token = await getGraphToken();
         const folder = (document.getElementById("onedriveFolderInput").value || "Archives_Qualite_CEPA_CEPRO").replace(/^\/+|\/+$/g, "");
-        const fileName = `QC_CEPRO_CEPA_${Date.now()}.pdf`;
+        const fileName = `Archive_Qualite_CEPA_CEPRO_${Date.now()}.pdf`;
         const arrayBuffer = doc.output("arraybuffer");
 
 
@@ -970,7 +993,7 @@
         }
         const token = await getGraphToken();
         const uepList = [...new Set(archiveRecords.map((r) => r.uep))].join(", ") || "MEF";
-        const bodyText = `Rapport ${CONTROL_TYPE_FIXED}\nOpérateur: ${document.getElementById("operatorInput").value}\nUnités (UEP): ${uepList}\nTotal dossiers: ${archiveRecords.length}`;
+        const bodyText = `Rapport ${CONTROL_TYPE_FIXED}\n${document.getElementById("operatorInput").value}\nUnités (UEP): ${uepList}\nTotal dossiers: ${archiveRecords.length}`;
 
 
         const res = await fetch("https://graph.microsoft.com/v1.0/me/sendMail", {
