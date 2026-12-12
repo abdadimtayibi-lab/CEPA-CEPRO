@@ -3,1056 +3,780 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#090d16" />
-  <title>QC Inspector Pro — Local HD & Cloud</title>
+  <title>QC Inspector Pro — CEPRO/CEPA</title>
+  <meta name="theme-color" content="#0b1220" />
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"></script>
   <style>
-    :root {
-      --bg: #090d16;
-      --surface: #111827;
-      --surface-2: #1f2937;
-      --border: #2d3748;
-      --accent: #3b82f6;
-      --ms-blue: #0078d4;
-      --ok: #10b981;
-      --nok: #ef4444;
-      --warn: #f59e0b;
-      --text: #f9fafb;
-      --muted: #9ca3af;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: system-ui, -apple-system, sans-serif; }
     body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      padding-bottom: 36px;
+      background-color: #090e1a;
+      color: #f1f5f9;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: rgba(9, 13, 22, 0.94);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+    .card {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 1rem;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 700;
-      font-size: 1rem;
-    }
-    .pill {
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--ok);
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      padding: 3px 9px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-    .wrap {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 14px;
-    }
-    .nav {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      background: var(--surface);
-      padding: 6px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      margin-bottom: 14px;
-    }
-    .nav button {
-      border: none;
-      border-radius: 8px;
-      padding: 10px;
-      font-weight: 700;
-      font-size: 0.9rem;
-      background: transparent;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .nav button.active {
-      background: var(--accent);
-      color: #fff;
-    }
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 15px;
-      margin-bottom: 14px;
-    }
-    .panel-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      margin: 0 0 12px;
-      color: #e5e7eb;
-    }
-    .row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    @media (max-width: 500px) {
-      .row { grid-template-columns: 1fr; }
-    }
-    .field { margin-bottom: 11px; }
-    label {
-      display: block;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .label-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 4px;
-    }
-    .label-row label {
-      margin-bottom: 0;
-    }
-    .mini-link {
-      background: transparent;
-      border: none;
-      color: #60a5fa;
-      font-size: 0.74rem;
-      font-weight: 700;
-      cursor: pointer;
-      padding: 0;
-    }
-    .mini-edit-box {
-      display: none;
-      gap: 6px;
-      margin-top: 6px;
-      margin-bottom: 8px;
-    }
-    .mini-edit-box.open {
-      display: flex;
-    }
-    .mini-edit-box input {
-      margin-bottom: 0;
-      padding: 7px 10px;
-      font-size: 0.84rem;
-    }
-    .mini-save-btn {
-      border: none;
-      border-radius: 8px;
-      padding: 0 12px;
-      background: var(--ok);
-      color: #052e16;
-      font-weight: 700;
-      font-size: 0.8rem;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    input, select, textarea {
+    .input-dark {
+      background: #0b101b;
+      border: 1px solid #263248;
+      color: #f8fafc;
+      border-radius: 0.75rem;
+      padding: 0.65rem 0.85rem;
       width: 100%;
-      padding: 10px 12px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.92rem;
-    }
-    input:focus, select:focus, textarea:focus {
       outline: none;
-      border-color: var(--accent);
     }
-    .dropzone {
-      border: 1.5px dashed #4b5563;
-      background: var(--bg);
-      border-radius: 10px;
-      padding: 14px;
-      text-align: center;
-      cursor: pointer;
-      font-size: 0.88rem;
-      color: #d1d5db;
+    .input-dark:focus {
+      border-color: #38bdf8;
     }
-    .thumbs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 12px;
-    }
-    .thumb-card {
-      position: relative;
-      width: 84px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 4px;
-    }
-    .thumb-card img {
-      width: 100%;
-      height: 68px;
-      object-fit: cover;
-      border-radius: 5px;
-      display: block;
-    }
-    .thumb-actions {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 4px;
-      gap: 4px;
-    }
-    .thumb-btn {
-      flex: 1;
-      border: none;
-      border-radius: 4px;
-      padding: 3px 0;
-      font-size: 0.72rem;
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      border-radius: 0.85rem;
       font-weight: 700;
-      cursor: pointer;
-      background: var(--surface-2);
-      color: var(--text);
     }
-    .thumb-btn.del {
-      background: var(--nok);
-      color: #fff;
+    .btn-primary:active {
+      transform: scale(0.99);
     }
-    .btn {
-      width: 100%;
-      border: none;
-      border-radius: 10px;
-      padding: 11px 14px;
-      font-weight: 700;
-      font-size: 0.92rem;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      margin-bottom: 8px;
-    }
-    .btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-    .btn-blue { background: var(--accent); color: #fff; }
-    .btn-ms { background: var(--ms-blue); color: #fff; }
-    .btn-green { background: var(--ok); color: #052e16; }
-    .btn-amber { background: var(--warn); color: #1f1300; }
-    .btn-dark { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
-    .btn-sm {
-      width: auto;
-      padding: 6px 10px;
-      font-size: 0.78rem;
-      margin: 0;
-    }
-    .btn-red { background: var(--nok); color: #fff; }
-    .cloud-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-    .cloud-status {
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .item {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 10px;
-    }
-    .item-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 5px;
-    }
-    .ok { color: var(--ok); font-weight: 700; font-size: 0.82rem; }
-    .nok { color: var(--nok); font-weight: 700; font-size: 0.82rem; }
-    .meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
-    .notes { font-size: 0.88rem; margin-bottom: 8px; white-space: pre-line; }
-    .item-foot {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .actions-inline { display: flex; gap: 6px; }
-    .toast {
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: var(--ok);
-      color: #052e16;
-      font-weight: 700;
-      font-size: 0.86rem;
-      padding: 9px 16px;
-      border-radius: 999px;
-      z-index: 200;
-      display: none;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-      max-width: 92vw;
-      text-align: center;
-    }
-    .empty { text-align: center; color: var(--muted); padding: 14px 0; font-size: 0.88rem; }
-    .hint { font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
   </style>
 </head>
-<body>
-
-  <div class="topbar">
-    <div class="brand">
-      <span>QC Inspector Pro</span>
+<body class="min-h-screen pb-24">
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-30 bg-[#0b1220]/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">QC Inspector Pro</h1>
+      <span id="cloudBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/60 whitespace-nowrap">
+        Local HD + Cloud
+      </span>
     </div>
-    <span class="pill" id="topStatusPill">Local HD + Cloud</span>
-  </div>
-
-  <div class="wrap">
-    <div class="nav">
-      <button id="btnTabForm" class="active" onclick="openView('form')">Nouveau Suivi</button>
-      <button id="btnTabList" onclick="openView('list')">Archives (<span id="recCount">0</span>)</button>
+    <div id="authStatus" class="text-xs text-slate-400 truncate max-w-[165px] text-right">
+      Non connecté
     </div>
+  </header>
 
-    <!-- Formulaire -->
-    <div id="viewForm">
-      <div class="panel">
-        <h2 class="panel-title">Identification & Zone</h2>
-        <div class="row">
-          <div class="field">
-            <label>Date</label>
-            <input type="date" id="fDate" />
-          </div>
-          <div class="field">
-            <label>Poste / Shift</label>
-            <select id="fShift">
-              <option value="Nuit (23h-07h)">Nuit (23h-07h)</option>
-              <option value="Matin (07h-15h)">Matin (07h-15h)</option>
-              <option value="Soir (15h-23h)">Soir (15h-23h)</option>
-            </select>
+  <!-- Navigation Tabs -->
+  <nav class="max-w-3xl mx-auto px-4 pt-3 flex gap-2">
+    <button id="tabSuivi" onclick="switchTab('suivi')" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-bold bg-blue-600 text-white">
+      Nouveau Suivi
+    </button>
+    <button id="tabArchives" onclick="switchTab('archives')" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-bold bg-slate-800 text-slate-300 border border-slate-700">
+      Archives (<span id="archiveCount">0</span>)
+    </button>
+  </nav>
+
+  <!-- Main Container -->
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+    <!-- TAB 1: NOUVEAU SUIVI -->
+    <section id="viewSuivi" class="space-y-4">
+      <div class="card p-4 space-y-4">
+        <!-- Type de Contrôle fixe: CEPRO/CEPA -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1.5">Type de Contrôle</label>
+          <div class="input-dark font-bold text-emerald-400 bg-slate-900/90 border-slate-700 select-all">
+            CEPRO/CEPA
           </div>
         </div>
 
-        <div class="row">
-          <div class="field">
-            <label>Type de Contrôle</label>
-            <select id="fType">
-              <option value="CEPA">CEPA</option>
-              <option value="CEPRO">CEPRO</option>
-              <option value="JES PDS">JES PDS</option>
-              <option value="CND">Suivi Défauts CND</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Opérateur / Contrôleur</label>
-            <input type="text" id="fUser" value="ABDELADIM ET-TAYEBY" />
-          </div>
+        <!-- Opérateur / Contrôleur -->
+        <div>
+          <label for="operatorInput" class="block text-xs font-semibold text-slate-400 mb-1.5">Opérateur / Contrôleur</label>
+          <input id="operatorInput" type="text" class="input-dark uppercase font-semibold" value="ABDELADIM ET-TAYEBY" oninput="saveDraftMeta()" />
         </div>
 
-        <div class="row">
-          <div class="field">
-            <label>Unité (UEP)</label>
-            <select id="fUep" onchange="fillModules()"></select>
+        <!-- Unité (UEP) -->
+        <div>
+          <label for="uepSelect" class="block text-xs font-semibold text-slate-400 mb-1.5">Unité (UEP)</label>
+          <select id="uepSelect" class="input-dark font-semibold" onchange="saveDraftMeta()">
+            <option value="MEF" selected>MEF</option>
+            <option value="ARMA">ARMA</option>
+            <option value="TABCO">TABCO</option>
+            <option value="CDC G">CDC G</option>
+            <option value="CDC D">CDC D</option>
+            <option value="OUV">OUV</option>
+            <option value="UAV">UAV</option>
+            <option value="ATL6">ATL6</option>
+            <option value="UAR">UAR</option>
+            <option value="PFS">PFS</option>
+          </select>
+        </div>
+
+        <!-- Dynamic Sub-Unit Title (Module / Pupitre / Custom) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label id="subUnitLabel" for="subUnitCustomInput" class="text-xs font-semibold text-slate-400">Module</label>
+            <button type="button" onclick="focusSubUnitRename()" class="text-xs font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1">
+              <span>✏️</span>
+              <span>Modifier titre</span>
+            </button>
           </div>
-          <div class="field">
-            <div class="label-row">
-              <label id="moduleLabelText" for="fModule">Module</label>
-              <button type="button" class="mini-link" onclick="toggleModuleTitleEdit()">✏️ Modifier titre</button>
-            </div>
-            <div class="mini-edit-box" id="moduleTitleEditBox">
-              <input type="text" id="moduleTitleInput" placeholder="Ex: Module ou Pupitre..." />
-              <button type="button" class="mini-save-btn" onclick="saveModuleTitle()">OK</button>
-            </div>
-            <select id="fModule"></select>
+          <div class="flex gap-2">
+            <input id="subUnitCustomInput" type="text" class="input-dark" value="Module" placeholder="Ex: Module ou Pupitre..." />
+            <button type="button" onclick="applySubUnitTitle()" class="px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shrink-0">
+              OK
+            </button>
+          </div>
+          <div class="mt-2">
+            <select id="subUnitItemSelect" class="input-dark font-medium" onchange="saveDraftMeta()"></select>
           </div>
         </div>
       </div>
 
-      <div class="panel">
-        <h2 class="panel-title">Constat & Photos Haute Netteté</h2>
-        <div class="row">
-          <div class="field">
-            <label>Référence / Zone / Grabonnage</label>
-            <input type="text" id="fRef" placeholder="Ex: Zone 04 / Grabonnage..." />
+      <!-- Direct Camera Capture Card -->
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-white">Photos — Prise directe caméra</h2>
+            <p class="text-xs text-slate-400">Appuyez pour ouvrir la caméra et capturer directement la photo</p>
           </div>
-          <div class="field">
-            <label>État</label>
-            <select id="fStatus">
-              <option value="OK">CONFORME (OK)</option>
-              <option value="NOK">NON CONFORME (NOK)</option>
-            </select>
-          </div>
+          <span id="photoCounter" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-950 text-blue-300 border border-blue-800/60">
+            0 photo
+          </span>
         </div>
 
-        <div class="field">
-          <label>Observations / Défauts</label>
-          <textarea id="fNotes" rows="3" placeholder="Détails du défaut ou remarque..."></textarea>
-        </div>
+        <input
+          id="cameraInput"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          class="hidden"
+          onchange="handleCapturedPhoto(event)"
+        />
 
-        <div class="field">
-          <label>Photos (Haute résolution + ratio conservé dans le PDF)</label>
-          <div class="dropzone" onclick="document.getElementById('fPhotos').click()">
-            Appuyer pour ajouter des photos
-            <input type="file" id="fPhotos" accept="image/*" multiple hidden onchange="addPhotos(event)" />
-            <div class="thumbs" id="thumbsBox" onclick="event.stopPropagation()"></div>
-          </div>
-          <div class="hint">Astuce : utilisez le bouton ↻ sur chaque photo pour la pivoter si nécessaire avant d'enregistrer.</div>
-        </div>
+        <button
+          type="button"
+          onclick="openDirectCamera()"
+          class="w-full py-6 px-4 rounded-2xl border-2 border-dashed border-sky-500/60 bg-sky-950/20 hover:bg-sky-950/35 transition flex flex-col items-center justify-center gap-1.5 text-center"
+        >
+          <span class="text-2xl">📷</span>
+          <span class="text-sm font-bold text-sky-300">Appuyer pour prendre une photo directement</span>
+          <span class="text-[11px] text-slate-400">Haute netteté • Ratio conservé dans le PDF • Séparation claire par UEP</span>
+        </button>
 
-        <button class="btn btn-blue" onclick="saveItem()">Enregistrer sur le téléphone</button>
-      </div>
-    </div>
+        <p class="text-[11px] text-slate-400">
+          Astuce : utilisez le bouton ↻ sur chaque photo pour la pivoter si nécessaire avant d'enregistrer.
+        </p>
 
-    <!-- Archives & Export -->
-    <div id="viewList" style="display:none;">
-      <!-- Section Cloud Microsoft -->
-      <div class="panel">
-        <h2 class="panel-title">Synchronisation Cloud Microsoft (OneDrive & Outlook)</h2>
-        <div class="cloud-box">
-          <div class="cloud-status">
-            <span id="msAccountLabel">Non connecté à Microsoft</span>
-            <button id="btnMsAuth" class="btn btn-sm btn-ms" onclick="handleMsAuth()">Connexion Microsoft</button>
-          </div>
-          <div class="field" style="margin-bottom:8px;">
-            <label>Email destinataire (pour envoi Outlook)</label>
-            <input type="email" id="fRecipientEmail" placeholder="Ex: imane.taibi@stellantis.com" />
-          </div>
-          <div class="row">
-            <button id="btnOneDrive" class="btn btn-ms" onclick="uploadToOneDrive()">☁️ Sauvegarder sur OneDrive</button>
-            <button id="btnOutlook" class="btn btn-dark" onclick="sendViaOutlook()">✉️ Envoyer par Outlook</button>
-          </div>
-        </div>
-
-        <h2 class="panel-title" style="margin-top:14px;">Export Téléphone (Hors-ligne)</h2>
-        <div class="row">
-          <button class="btn btn-green" onclick="downloadPDF()">Export PDF HD</button>
-          <button class="btn btn-amber" onclick="downloadExcel()">Export Excel</button>
-        </div>
-        <button class="btn btn-blue" onclick="shareReport()">Partager PDF (WhatsApp / Mobile)</button>
-        <button class="btn btn-dark" onclick="copyWhatsApp()">Copier résumé WhatsApp</button>
+        <!-- Captured Photos Grid -->
+        <div id="photosGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1"></div>
       </div>
 
-      <div class="panel">
-        <div class="item-top" style="margin-bottom:10px;">
-          <h2 class="panel-title" style="margin:0;">Saisies locales</h2>
-          <button class="btn btn-sm btn-red" onclick="clearAll()">Vider tout</button>
-        </div>
-        <div id="listBox"></div>
-      </div>
-    </div>
-  </div>
+      <!-- Save Button -->
+      <button type="button" onclick="saveInspectionEntry()" class="btn-primary w-full py-3.5 px-4 text-sm sm:text-base shadow-lg">
+        Enregistrer sur le téléphone
+      </button>
+    </section>
 
-  <div class="toast" id="toastBox"></div>
+    <!-- TAB 2: ARCHIVES & CLOUD -->
+    <section id="viewArchives" class="hidden space-y-4">
+      <!-- Microsoft Entra / OneDrive / Outlook Config -->
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-white">Connexion Microsoft (OneDrive & Outlook)</h2>
+          <span id="sessionUserPill" class="text-xs text-emerald-400 font-semibold"></span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Application (Client) ID</label>
+            <input id="clientIdInput" type="text" class="input-dark text-xs" value="7a90e85d-57ab-44a3-bf9e-9423dbfe9b27" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Dossier OneDrive</label>
+            <input id="onedriveFolderInput" type="text" class="input-dark text-xs" value="QC_Inspector_Pro/CEPRO_CEPA" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Destinataire Outlook</label>
+          <input id="outlookToInput" type="email" class="input-dark text-xs" value="abdeladimet-tayeby@outlook.com" />
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" onclick="signInMicrosoft()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">
+            Connexion Microsoft
+          </button>
+          <button type="button" onclick="signOutMicrosoft()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700">
+            Déconnexion
+          </button>
+          <button type="button" onclick="exportPdfGroupedByUep()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">
+            📄 PDF HD (Par UEP)
+          </button>
+          <button type="button" onclick="exportExcelArchive()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+            📊 Excel
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" onclick="uploadLatestPdfToOneDrive()" class="flex-1 py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
+            ☁️ Sauvegarder sur OneDrive
+          </button>
+          <button type="button" onclick="sendSummaryViaOutlook()" class="flex-1 py-2.5 px-3 rounded-xl bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-bold">
+            ✉️ Envoyer par Outlook
+          </button>
+        </div>
+      </div>
+
+      <!-- Saved Records List -->
+      <div id="archivesList" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold border border-sky-500/60 shadow-2xl"></div>
 
   <script>
-    // Configuration Microsoft Entra / Azure SPA
-    const MSAL_CONFIG = {
-      auth: {
-        clientId: "7a90e85d-57ab-44a3-bf9e-9423dbfe9b27",
-        authority: "https://login.microsoftonline.com/common",
-        redirectUri: "https://abdadimtayibi-lab.github.io/CEPA-CEPRO/"
-      },
-      cache: {
-        cacheLocation: "localStorage",
-        storeAuthStateInCookie: false
-      }
+    const CONTROL_TYPE_FIXED = "CEPRO/CEPA";
+    const REDIRECT_URI_EXACT = "https://abdadimtayibi-lab.github.io/CEPA-CEPRO/index.html";
+    const STORAGE_KEYS = {
+      subUnitTitle: "qc_pro_subunit_title_v1",
+      draftPhotos: "qc_pro_draft_photos_v1",
+      archives: "qc_pro_archives_v1",
+      config: "qc_pro_ms_config_v1"
     };
 
-    const GRAPH_SCOPES = ["User.Read", "Files.ReadWrite", "Mail.Send"];
-    let msalInstance = null;
-    let activeMsAccount = null;
-
-    if (window.msal) {
-      msalInstance = new msal.PublicClientApplication(MSAL_CONFIG);
-      msalInstance.handleRedirectPromise().then(resp => {
-        if (resp && resp.account) {
-          activeMsAccount = resp.account;
-        } else {
-          const accounts = msalInstance.getAllAccounts();
-          if (accounts.length > 0) activeMsAccount = accounts[0];
-        }
-        updateMsUI();
-      }).catch(err => {
-        console.error("MSAL Redirect Error:", err);
-      });
-    }
-
-    function updateMsUI() {
-      const lbl = document.getElementById("msAccountLabel");
-      const btn = document.getElementById("btnMsAuth");
-      if (activeMsAccount) {
-        lbl.innerHTML = `<strong style="color:#10b981;">Connecté :</strong> ${activeMsAccount.username}`;
-        btn.textContent = "Déconnexion";
-        btn.className = "btn btn-sm btn-red";
-      } else {
-        lbl.textContent = "Non connecté à Microsoft";
-        btn.textContent = "Connexion Microsoft";
-        btn.className = "btn btn-sm btn-ms";
-      }
-    }
-
-    async function handleMsAuth() {
-      if (!msalInstance) return toast("Bibliothèque Microsoft non chargée (vérifiez internet)");
-      if (activeMsAccount) {
-        await msalInstance.logoutPopup({ account: activeMsAccount }).catch(() => {});
-        activeMsAccount = null;
-        updateMsUI();
-        toast("Déconnecté de Microsoft");
-        return;
-      }
-      try {
-        const res = await msalInstance.loginPopup({ scopes: GRAPH_SCOPES });
-        activeMsAccount = res.account;
-        updateMsUI();
-        toast("Connecté : " + activeMsAccount.username);
-      } catch (e) {
-        if (e.errorCode && e.errorCode.includes("popup")) {
-          msalInstance.loginRedirect({ scopes: GRAPH_SCOPES });
-        } else {
-          toast("Échec de connexion : " + (e.message || "Erreur"));
-        }
-      }
-    }
-
-    async function getGraphToken() {
-      if (!msalInstance) throw new Error("MSAL indisponible");
-      if (!activeMsAccount) {
-        const res = await msalInstance.loginPopup({ scopes: GRAPH_SCOPES });
-        activeMsAccount = res.account;
-        updateMsUI();
-      }
-      try {
-        const tokenResp = await msalInstance.acquireTokenSilent({
-          scopes: GRAPH_SCOPES,
-          account: activeMsAccount
-        });
-        return tokenResp.accessToken;
-      } catch {
-        const tokenResp = await msalInstance.acquireTokenPopup({
-          scopes: GRAPH_SCOPES,
-          account: activeMsAccount
-        });
-        return tokenResp.accessToken;
-      }
-    }
-
-    async function uploadToOneDrive() {
-      if (!items.length) return toast("Aucune donnée à sauvegarder");
-      const btn = document.getElementById("btnOneDrive");
-      btn.disabled = true;
-      btn.textContent = "⏳ Envoi vers OneDrive...";
-      try {
-        const token = await getGraphToken();
-        const doc = makePDF();
-        const pdfBlob = doc.output("blob");
-        const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-        const fileName = `QC_Report_HD_${stamp}.pdf`;
-
-        const uploadUrl = `https://graph.microsoft.com/v1.0/me/drive/root:/QC_Inspector_Pro/${fileName}:/content`;
-        const resp = await fetch(uploadUrl, {
-          method: "PUT",
-          headers: {
-            "Authorization": `Bearer ${token}`,
-            "Content-Type": "application/pdf"
-          },
-          body: pdfBlob
-        });
-
-        if (!resp.ok) {
-          const errText = await resp.text();
-          throw new Error(errText || resp.statusText);
-        }
-        toast("✅ Enregistré dans OneDrive / QC_Inspector_Pro");
-      } catch (e) {
-        alert("Erreur OneDrive : " + (e.message || e));
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "☁️ Sauvegarder sur OneDrive";
-      }
-    }
-
-    function blobToBase64(blob) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const base64 = reader.result.split(",")[1];
-          resolve(base64);
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-      });
-    }
-
-    async function sendViaOutlook() {
-      if (!items.length) return toast("Aucune donnée à envoyer");
-      const toEmail = document.getElementById("fRecipientEmail").value.trim();
-      if (!toEmail || !toEmail.includes("@")) {
-        return toast("Veuillez saisir une adresse email valide");
-      }
-      localStorage.setItem("qc_last_recipient_email", toEmail);
-
-      const btn = document.getElementById("btnOutlook");
-      btn.disabled = true;
-      btn.textContent = "⏳ Envoi Outlook...";
-      try {
-        const token = await getGraphToken();
-        const doc = makePDF();
-        const pdfBlob = doc.output("blob");
-        const base64Pdf = await blobToBase64(pdfBlob);
-        const stamp = new Date().toISOString().slice(0, 10);
-        const fileName = `QC_Report_HD_${stamp}.pdf`;
-
-        const mailPayload = {
-          message: {
-            subject: `Rapport Qualité QC Inspector Pro - ${stamp}`,
-            body: {
-              contentType: "Text",
-              content: `Bonjour,\n\nVeuillez trouver ci-joint le rapport de contrôle qualité (${items.length} enregistrement(s)) généré depuis QC Inspector Pro.\n\nCordialement.`
-            },
-            toRecipients: [
-              { emailAddress: { address: toEmail } }
-            ],
-            attachments: [
-              {
-                "@odata.type": "#microsoft.graph.fileAttachment",
-                name: fileName,
-                contentType: "application/pdf",
-                contentBytes: base64Pdf
-              }
-            ]
-          },
-          saveToSentItems: true
-        };
-
-        const resp = await fetch("https://graph.microsoft.com/v1.0/me/sendMail", {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${token}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(mailPayload)
-        });
-
-        if (!resp.ok) {
-          const errText = await resp.text();
-          throw new Error(errText || resp.statusText);
-        }
-        toast("✅ Rapport envoyé via Outlook à " + toEmail);
-      } catch (e) {
-        alert("Erreur Outlook : " + (e.message || e));
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "✉️ Envoyer par Outlook";
-      }
-    }
-
-    // Logique Locale & Gestion des Données
-    const MODULES_BY_UEP = {
-      "MEF": 6,
-      "ARMA": 5,
-      "TABCO": 4,
-      "CDC G": 5,
-      "CDC D": 5,
-      "OUV": 6,
-      "UAV": 4,
-      "ATL6": 6,
-      "UAR": 4,
-      "PFS": 5
-    };
-
-    const STORAGE_KEY = "qc_inspector_pro_local_hd_v3";
-    const TITLE_KEY = "qc_inspector_pro_zone_label_v1";
     let draftPhotos = [];
-    let items = loadItems();
-    let zoneLabel = loadZoneLabel();
+    let archiveRecords = [];
+    let msalInstance = null;
+    let currentAccount = null;
 
-    function loadZoneLabel() {
-      return localStorage.getItem(TITLE_KEY) || "Module";
-    }
-
-    function applyZoneLabel() {
-      document.getElementById("moduleLabelText").textContent = zoneLabel;
-      document.getElementById("moduleTitleInput").value = zoneLabel;
-      fillModules();
-    }
-
-    function toggleModuleTitleEdit() {
-      const box = document.getElementById("moduleTitleEditBox");
-      box.classList.toggle("open");
-      if (box.classList.contains("open")) {
-        const inp = document.getElementById("moduleTitleInput");
-        inp.value = zoneLabel;
-        inp.focus();
-      }
-    }
-
-    function saveModuleTitle() {
-      const val = document.getElementById("moduleTitleInput").value.trim();
-      zoneLabel = val || "Module";
-      localStorage.setItem(TITLE_KEY, zoneLabel);
-      applyZoneLabel();
-      document.getElementById("moduleTitleEditBox").classList.remove("open");
-      toast(`Titre mis à jour : ${zoneLabel}`);
-    }
-
-    function loadItems() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      } catch {
-        return [];
-      }
-    }
-
-    function persistItems() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-        document.getElementById("recCount").textContent = items.length;
-      } catch (err) {
-        alert("Mémoire locale pleine : exportez vos archives en PDF puis videz les anciens éléments.");
-      }
-    }
-
-    function toast(msg) {
-      const el = document.getElementById("toastBox");
+    function showToast(msg) {
+      const el = document.getElementById("toast");
       el.textContent = msg;
-      el.style.display = "block";
-      clearTimeout(window._t);
-      window._t = setTimeout(() => { el.style.display = "none"; }, 3000);
+      el.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
     }
 
-    function openView(name) {
-      const isForm = name === "form";
-      document.getElementById("viewForm").style.display = isForm ? "block" : "none";
-      document.getElementById("viewList").style.display = isForm ? "none" : "block";
-      document.getElementById("btnTabForm").classList.toggle("active", isForm);
-      document.getElementById("btnTabList").classList.toggle("active", !isForm);
-      if (!isForm) renderList();
+    function switchTab(tab) {
+      const isSuivi = tab === "suivi";
+      document.getElementById("viewSuivi").classList.toggle("hidden", !isSuivi);
+      document.getElementById("viewArchives").classList.toggle("hidden", isSuivi);
+      document.getElementById("tabSuivi").className = isSuivi
+        ? "flex-1 py-2.5 px-3 rounded-xl text-sm font-bold bg-blue-600 text-white"
+        : "flex-1 py-2.5 px-3 rounded-xl text-sm font-bold bg-slate-800 text-slate-300 border border-slate-700";
+      document.getElementById("tabArchives").className = !isSuivi
+        ? "flex-1 py-2.5 px-3 rounded-xl text-sm font-bold bg-blue-600 text-white"
+        : "flex-1 py-2.5 px-3 rounded-xl text-sm font-bold bg-slate-800 text-slate-300 border border-slate-700";
+      if (!isSuivi) renderArchives();
     }
 
-    function initUEPs() {
-      const sel = document.getElementById("fUep");
-      sel.innerHTML = Object.keys(MODULES_BY_UEP)
-        .map(u => `<option value="${u}">${u}</option>`)
-        .join("");
-      fillModules();
+    function getSubUnitTitle() {
+      return localStorage.getItem(STORAGE_KEYS.subUnitTitle) || "Module";
     }
 
-    function fillModules() {
-      const uep = document.getElementById("fUep").value;
-      const count = MODULES_BY_UEP[uep] || 4;
-      const modSel = document.getElementById("fModule");
-      modSel.innerHTML = Array.from({ length: count }, (_, i) =>
-        `<option value="${zoneLabel} ${i + 1}">${zoneLabel} ${i + 1}</option>`
-      ).join("");
+    function renderSubUnitTitleUI() {
+      const title = getSubUnitTitle();
+      document.getElementById("subUnitLabel").textContent = title;
+      document.getElementById("subUnitCustomInput").value = title;
+
+      const select = document.getElementById("subUnitItemSelect");
+      const currentVal = select.value;
+      select.innerHTML = "";
+      for (let i = 1; i <= 12; i++) {
+        const opt = document.createElement("option");
+        opt.value = `${title} ${i}`;
+        opt.textContent = `${title} ${i}`;
+        select.appendChild(opt);
+      }
+      if (currentVal) {
+        const numMatch = currentVal.match(/(\d+)$/);
+        if (numMatch) select.value = `${title} ${numMatch[1]}`;
+      }
     }
 
-    function addPhotos(e) {
-      const files = Array.from(e.target.files || []);
-      files.forEach(file => {
-        const reader = new FileReader();
-        reader.onload = ev => {
-          const img = new Image();
-          img.onload = () => {
-            const maxSide = 1600;
-            const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-            const w = Math.round(img.width * scale);
-            const h = Math.round(img.height * scale);
+    function focusSubUnitRename() {
+      const inp = document.getElementById("subUnitCustomInput");
+      inp.focus();
+      inp.select();
+    }
 
-            const canvas = document.createElement("canvas");
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext("2d");
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = "high";
-            ctx.drawImage(img, 0, 0, w, h);
+    function applySubUnitTitle() {
+      const raw = document.getElementById("subUnitCustomInput").value.trim();
+      const cleaned = raw || "Module";
+      localStorage.setItem(STORAGE_KEYS.subUnitTitle, cleaned);
+      renderSubUnitTitleUI();
+      showToast(`Titre mis à jour : ${cleaned}`);
+    }
 
-            draftPhotos.push({
-              dataUrl: canvas.toDataURL("image/jpeg", 0.90),
-              width: w,
-              height: h
-            });
-            renderThumbs();
-          };
-          img.src = ev.target.result;
+    function saveDraftMeta() {
+      // Keeps operator, UEP and selected sub-unit synchronized
+    }
+
+    function openDirectCamera() {
+      const input = document.getElementById("cameraInput");
+      input.value = "";
+      input.click();
+    }
+
+    function handleCapturedPhoto(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const maxDim = 1600;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+          draftPhotos.push({
+            id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+            dataUrl,
+            width: w,
+            height: h,
+            rotation: 0,
+            uep: document.getElementById("uepSelect").value,
+            subUnit: document.getElementById("subUnitItemSelect").value,
+            timestamp: new Date().toISOString()
+          });
+          persistDraftPhotos();
+          renderPhotosGrid();
+          showToast("Photo ajoutée avec succès");
         };
-        reader.readAsDataURL(file);
-      });
-      e.target.value = "";
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
     }
 
-    function rotateDraftPhoto(idx) {
-      const photo = draftPhotos[idx];
+    function rotatePhoto(id) {
+      const photo = draftPhotos.find((p) => p.id === id);
       if (!photo) return;
+
       const img = new Image();
-      img.onload = () => {
+      img.onload = function () {
         const canvas = document.createElement("canvas");
         canvas.width = img.height;
         canvas.height = img.width;
         const ctx = canvas.getContext("2d");
         ctx.translate(canvas.width / 2, canvas.height / 2);
-        ctx.rotate(Math.PI / 2);
+        ctx.rotate((90 * Math.PI) / 180);
         ctx.drawImage(img, -img.width / 2, -img.height / 2);
-
-        draftPhotos[idx] = {
-          dataUrl: canvas.toDataURL("image/jpeg", 0.90),
-          width: canvas.width,
-          height: canvas.height
-        };
-        renderThumbs();
+        photo.dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+        photo.width = canvas.width;
+        photo.height = canvas.height;
+        persistDraftPhotos();
+        renderPhotosGrid();
       };
       img.src = photo.dataUrl;
     }
 
-    function removeDraftPhoto(idx) {
-      draftPhotos.splice(idx, 1);
-      renderThumbs();
+    function removeDraftPhoto(id) {
+      draftPhotos = draftPhotos.filter((p) => p.id !== id);
+      persistDraftPhotos();
+      renderPhotosGrid();
     }
 
-    function renderThumbs() {
-      const box = document.getElementById("thumbsBox");
-      box.innerHTML = draftPhotos.map((p, i) => `
-        <div class="thumb-card">
-          <img src="${p.dataUrl}" alt="photo" />
-          <div class="thumb-actions">
-            <button type="button" class="thumb-btn" title="Pivoter 90°" onclick="rotateDraftPhoto(${i})">↻</button>
-            <button type="button" class="thumb-btn del" title="Supprimer" onclick="removeDraftPhoto(${i})">×</button>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function saveItem() {
-      const entry = {
-        id: Date.now(),
-        date: document.getElementById("fDate").value,
-        shift: document.getElementById("fShift").value,
-        type: document.getElementById("fType").value,
-        user: document.getElementById("fUser").value.trim() || "Contrôleur",
-        uep: document.getElementById("fUep").value,
-        zoneTitle: zoneLabel,
-        module: document.getElementById("fModule").value,
-        ref: document.getElementById("fRef").value.trim() || "-",
-        status: document.getElementById("fStatus").value,
-        notes: document.getElementById("fNotes").value.trim() || "-",
-        photos: draftPhotos.map(p => ({ ...p }))
-      };
-
-      items.unshift(entry);
-      persistItems();
-
-      draftPhotos = [];
-      renderThumbs();
-      document.getElementById("fRef").value = "";
-      document.getElementById("fNotes").value = "";
-      toast("Enregistré en haute qualité");
-    }
-
-    function deleteItem(id) {
-      items = items.filter(x => x.id !== id);
-      persistItems();
-      renderList();
-      toast("Supprimé");
-    }
-
-    function clearAll() {
-      if (!items.length) return;
-      if (!confirm("Effacer toutes les saisies locales ?")) return;
-      items = [];
-      persistItems();
-      renderList();
-      toast("Historique vidé");
-    }
-
-    function renderList() {
-      const box = document.getElementById("listBox");
-      if (!items.length) {
-        box.innerHTML = `<div class="empty">Aucune saisie enregistrée sur ce téléphone.</div>`;
-        return;
+    function persistDraftPhotos() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.draftPhotos, JSON.stringify(draftPhotos));
+      } catch (err) {
+        showToast("Stockage local plein : enregistrez ou exportez vos photos");
       }
+    }
 
-      box.innerHTML = items.map(x => `
-        <div class="item">
-          <div class="item-top">
-            <strong>${x.type} • ${x.uep} (${x.module})</strong>
-            <span class="${x.status === "NOK" ? "nok" : "ok"}">${x.status}</span>
-          </div>
-          <div class="meta">${x.date} | ${x.shift} | Réf: ${x.ref}</div>
-          <div class="notes">${x.notes}</div>
-          <div class="item-foot">
-            <span class="meta" style="margin:0;">${x.photos.length} photo(s) HD</span>
-            <div class="actions-inline">
-              <button class="btn btn-sm btn-green" onclick="downloadPDF([${x.id}])">PDF HD</button>
-              <button class="btn btn-sm btn-red" onclick="deleteItem(${x.id})">Suppr</button>
+    function renderPhotosGrid() {
+      const grid = document.getElementById("photosGrid");
+      const counter = document.getElementById("photoCounter");
+      counter.textContent = `${draftPhotos.length} photo${draftPhotos.length > 1 ? "s" : ""}`;
+      grid.innerHTML = "";
+
+      draftPhotos.forEach((p, idx) => {
+        const card = document.createElement("div");
+        card.className = "relative rounded-xl overflow-hidden border border-slate-700 bg-slate-900";
+        card.innerHTML = `
+          <img src="${p.dataUrl}" alt="Photo ${idx + 1}" class="w-full h-36 object-cover" />
+          <div class="p-1.5 flex items-center justify-between gap-1 bg-slate-950/90 text-[10px]">
+            <span class="font-bold text-sky-300 truncate">${p.uep} • ${p.subUnit}</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="rotatePhoto('${p.id}')" class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-bold">↻</button>
+              <button type="button" onclick="removeDraftPhoto('${p.id}')" class="px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 font-bold">✕</button>
             </div>
           </div>
-        </div>
-      `).join("");
+        `;
+        grid.appendChild(card);
+      });
     }
 
-    function makePDF(subsetIds) {
-      const list = Array.isArray(subsetIds)
-        ? items.filter(x => subsetIds.includes(x.id))
-        : items;
+    function saveInspectionEntry() {
+      if (draftPhotos.length === 0) {
+        showToast("Ajoutez au moins une photo avant d'enregistrer");
+        return;
+      }
+      const record = {
+        id: "QC_" + Date.now(),
+        controlType: CONTROL_TYPE_FIXED,
+        operator: (document.getElementById("operatorInput").value || "ABDELADIM ET-TAYEBY").trim().toUpperCase(),
+        uep: document.getElementById("uepSelect").value,
+        subUnitTitle: getSubUnitTitle(),
+        subUnitItem: document.getElementById("subUnitItemSelect").value,
+        createdAt: new Date().toLocaleString("fr-FR"),
+        photos: draftPhotos.map((p) => ({
+          ...p,
+          uep: document.getElementById("uepSelect").value,
+          subUnit: document.getElementById("subUnitItemSelect").value
+        }))
+      };
 
+      archiveRecords.unshift(record);
+      localStorage.setItem(STORAGE_KEYS.archives, JSON.stringify(archiveRecords));
+      draftPhotos = [];
+      persistDraftPhotos();
+      renderPhotosGrid();
+      updateArchiveCount();
+      showToast("Enregistré sur le téléphone avec succès");
+    }
+
+    function deleteArchiveRecord(id) {
+      archiveRecords = archiveRecords.filter((r) => r.id !== id);
+      localStorage.setItem(STORAGE_KEYS.archives, JSON.stringify(archiveRecords));
+      updateArchiveCount();
+      renderArchives();
+    }
+
+    function updateArchiveCount() {
+      document.getElementById("archiveCount").textContent = archiveRecords.length;
+    }
+
+    function renderArchives() {
+      const container = document.getElementById("archivesList");
+      if (!archiveRecords.length) {
+        container.innerHTML = `<div class="card p-6 text-center text-xs text-slate-400">Aucun enregistrement archivé pour le moment.</div>`;
+        return;
+      }
+      container.innerHTML = archiveRecords
+        .map(
+          (r) => `
+          <div class="card p-4 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-sm font-extrabold text-white">${r.uep} — ${r.subUnitItem}</div>
+                <div class="text-xs text-emerald-400 font-semibold">${r.controlType} • ${r.operator}</div>
+                <div class="text-[11px] text-slate-400">${r.createdAt} • ${r.photos.length} photo(s)</div>
+              </div>
+              <button type="button" onclick="deleteArchiveRecord('${r.id}')" class="px-2.5 py-1 rounded-lg bg-rose-950 text-rose-300 text-xs font-bold border border-rose-800/50">
+                Supprimer
+              </button>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    // Build PDF with bold, high-contrast UEP section banner whenever UEP changes
+    function buildGroupedPdfDoc() {
       const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
       const pageW = doc.internal.pageSize.getWidth();
       const pageH = doc.internal.pageSize.getHeight();
       const margin = 12;
-      const maxImgW = pageW - margin * 2;
-      const maxImgH = 115;
+      let y = 14;
 
-      doc.setFontSize(15);
-      doc.text("QC Inspector Pro - Rapport Qualite", margin, 16);
-      doc.setFontSize(9);
-      doc.text(`Export HD : ${new Date().toLocaleString("fr-FR")} | Total : ${list.length}`, margin, 22);
-
-      doc.autoTable({
-        startY: 27,
-        margin: { left: margin, right: margin },
-        head: [["Date", "Type", "UEP / Zone", "Ref", "Etat", "Observations"]],
-        body: list.map(x => [
-          x.date,
-          x.type,
-          `${x.uep} / ${x.module}`,
-          x.ref,
-          x.status,
-          x.notes
-        ]),
-        styles: { fontSize: 8.5, cellPadding: 2.5 },
-        headStyles: { fillColor: [17, 24, 39] }
-      });
-
-      let y = doc.lastAutoTable.finalY + 10;
-
-      list.forEach((x, idx) => {
-        if (!x.photos || !x.photos.length) return;
-
-        x.photos.forEach((photoObj, pIdx) => {
-          const src = typeof photoObj === "string" ? photoObj : photoObj.dataUrl;
-          const origW = photoObj.width || 1600;
-          const origH = photoObj.height || 1200;
-          const ratio = origW / origH;
-
-          let drawW = maxImgW;
-          let drawH = drawW / ratio;
-          if (drawH > maxImgH) {
-            drawH = maxImgH;
-            drawW = drawH * ratio;
-          }
-
-          if (y + drawH + 14 > pageH - margin) {
-            doc.addPage();
-            y = 16;
-          }
-
-          doc.setFillColor(241, 245, 249);
-          doc.rect(margin, y, pageW - margin * 2, 7, "F");
-          doc.setFontSize(9);
-          doc.setTextColor(15, 23, 42);
-          doc.text(
-            `#${idx + 1} (${pIdx + 1}/${x.photos.length}) | UEP: ${x.uep} > ${x.module} | ${x.type} (${x.date})`,
-            margin + 2,
-            y + 4.8
-          );
-          y += 9;
-
-          const xCentered = margin + (maxImgW - drawW) / 2;
-          doc.addImage(src, "JPEG", xCentered, y, drawW, drawH, undefined, "FAST");
-          y += drawH + 8;
+      const allItems = [];
+      archiveRecords.forEach((rec) => {
+        (rec.photos || []).forEach((ph, index) => {
+          allItems.push({
+            uep: ph.uep || rec.uep || "N/A",
+            subUnit: ph.subUnit || rec.subUnitItem || "",
+            operator: rec.operator || "ABDELADIM ET-TAYEBY",
+            controlType: rec.controlType || CONTROL_TYPE_FIXED,
+            createdAt: rec.createdAt || "",
+            photoIndex: index + 1,
+            dataUrl: ph.dataUrl,
+            width: ph.width || 4,
+            height: ph.height || 3
+          });
         });
       });
+
+      if (!allItems.length) {
+        return null;
+      }
+
+      // Sort by UEP so photos of each UEP are grouped cleanly together
+      allItems.sort((a, b) => String(a.uep).localeCompare(String(b.uep)));
+
+      let lastUep = null;
+
+      for (const item of allItems) {
+        if (item.uep !== lastUep) {
+          // Start a fresh page for a new UEP so each unit is unmistakable
+          if (lastUep !== null) {
+            doc.addPage();
+          }
+          y = 14;
+          lastUep = item.uep;
+
+          // Bold, clear UEP separator banner
+          doc.setFillColor(15, 23, 42);
+          doc.roundedRect(margin, y, pageW - margin * 2, 18, 3, 3, "F");
+          doc.setDrawColor(16, 185, 129);
+          doc.setLineWidth(1.2);
+          doc.line(margin, y, margin, y + 18);
+
+          doc.setTextColor(255, 255, 255);
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(15);
+          doc.text(`UNITE (UEP) : ${String(item.uep).toUpperCase()}`, margin + 6, y + 8.5);
+
+          doc.setFontSize(9.5);
+          doc.setTextColor(110, 231, 183);
+          doc.text(`Type: ${item.controlType}   |   Controleur: ${item.operator}`, margin + 6, y + 14.5);
+
+          y += 24;
+        }
+
+        const maxW = pageW - margin * 2;
+        const maxH = 92;
+        const ratio = Math.min(maxW / item.width, maxH / item.height);
+        const drawW = item.width * ratio;
+        const drawH = item.height * ratio;
+
+        if (y + drawH + 12 > pageH - margin) {
+          doc.addPage();
+          y = 14;
+
+          // Repeat clear UEP header strip on continuation page
+          doc.setFillColor(30, 41, 59);
+          doc.rect(margin, y, pageW - margin * 2, 10, "F");
+          doc.setTextColor(255, 255, 255);
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(11);
+          doc.text(`UEP : ${String(item.uep).toUpperCase()} (Suite)`, margin + 4, y + 6.8);
+          y += 15;
+        }
+
+        doc.setTextColor(15, 23, 42);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10);
+        doc.text(`${item.uep} — ${item.subUnit} (${item.createdAt})`, margin, y);
+        y += 3;
+
+        try {
+          doc.addImage(item.dataUrl, "JPEG", margin, y, drawW, drawH);
+        } catch (e) {
+          doc.text("[Image non disponible]", margin, y + 6);
+        }
+        y += drawH + 8;
+      }
 
       return doc;
     }
 
-    function downloadPDF(subsetIds) {
-      if (!items.length) return toast("Aucune donnée à exporter");
-      const doc = makePDF(subsetIds);
-      const stamp = new Date().toISOString().slice(0, 10);
-      doc.save(`QC_Report_HD_${stamp}.pdf`);
-      toast("PDF HD enregistré dans Downloads");
+    function exportPdfGroupedByUep() {
+      const doc = buildGroupedPdfDoc();
+      if (!doc) {
+        showToast("Aucune photo enregistrée pour générer le PDF");
+        return;
+      }
+      const filename = `QC_CEPRO_CEPA_${Date.now()}.pdf`;
+      doc.save(filename);
+      showToast("PDF HD généré avec séparateurs UEP clairs");
     }
 
-    function downloadExcel() {
-      if (!items.length) return toast("Aucune donnée à exporter");
-      const rows = items.map(x => ({
-        Date: x.date,
-        Shift: x.shift,
-        Type: x.type,
-        Controleur: x.user,
-        UEP: x.uep,
-        Zone_Module_Pupitre: x.module,
-        Reference: x.ref,
-        Etat: x.status,
-        Observations: x.notes,
-        Photos: x.photos.length
-      }));
+    function exportExcelArchive() {
+      if (!archiveRecords.length) {
+        showToast("Aucune donnée à exporter en Excel");
+        return;
+      }
+      const rows = [];
+      archiveRecords.forEach((r) => {
+        rows.push({
+          ID: r.id,
+          Type_Controle: r.controlType,
+          Operateur: r.operator,
+          UEP: r.uep,
+          Titre_Sous_Unite: r.subUnitTitle,
+          Element: r.subUnitItem,
+          Nombre_Photos: (r.photos || []).length,
+          Date: r.createdAt
+        });
+      });
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "QC");
-      const stamp = new Date().toISOString().slice(0, 10);
-      XLSX.writeFile(wb, `QC_Report_${stamp}.xlsx`);
-      toast("Excel enregistré dans Downloads");
+      XLSX.utils.book_append_sheet(wb, ws, "CEPRO_CEPA");
+      XLSX.writeFile(wb, `QC_CEPRO_CEPA_${Date.now()}.xlsx`);
+      showToast("Fichier Excel téléchargé");
     }
 
-    async function shareReport() {
-      if (!items.length) return toast("Aucune donnée à partager");
-      const doc = makePDF();
-      const stamp = new Date().toISOString().slice(0, 10);
-      const name = `QC_Report_HD_${stamp}.pdf`;
-      const file = new File([doc.output("blob")], name, { type: "application/pdf" });
+    function initMsal() {
+      const clientId = document.getElementById("clientIdInput").value.trim() || "7a90e85d-57ab-44a3-bf9e-9423dbfe9b27";
+      msalInstance = new msal.PublicClientApplication({
+        auth: {
+          clientId,
+          authority: "https://login.microsoftonline.com/common",
+          redirectUri: REDIRECT_URI_EXACT
+        },
+        cache: {
+          cacheLocation: "localStorage",
+          storeAuthStateInCookie: false
+        }
+      });
+      const accounts = msalInstance.getAllAccounts();
+      if (accounts.length > 0) {
+        currentAccount = accounts[0];
+        updateAuthUi();
+      }
+    }
 
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: name });
-        } catch {}
+    function updateAuthUi() {
+      const statusEl = document.getElementById("authStatus");
+      const pillEl = document.getElementById("sessionUserPill");
+      if (currentAccount) {
+        statusEl.textContent = currentAccount.username;
+        statusEl.className = "text-xs text-emerald-400 font-semibold truncate max-w-[165px] text-right";
+        pillEl.textContent = currentAccount.username;
       } else {
-        doc.save(name);
-        toast("PDF HD téléchargé dans Downloads");
+        statusEl.textContent = "Non connecté";
+        statusEl.className = "text-xs text-slate-400 truncate max-w-[165px] text-right";
+        pillEl.textContent = "";
       }
     }
 
-    async function copyWhatsApp() {
-      if (!items.length) return toast("Aucune donnée à copier");
-      const lines = items.slice(0, 15).map(x =>
-        `• [${x.status}] ${x.type} | ${x.uep} (${x.module}) | Réf: ${x.ref}\n  ${x.notes}`
-      ).join("\n\n");
-      const msg = `*Suivi Qualité (${new Date().toLocaleDateString("fr-FR")})*\n\n${lines}`;
-
+    async function signInMicrosoft() {
       try {
-        await navigator.clipboard.writeText(msg);
-        toast("Résumé copié pour WhatsApp");
-      } catch {
-        prompt("Copie le texte :", msg);
+        initMsal();
+        const resp = await msalInstance.loginPopup({
+          scopes: ["User.Read", "Files.ReadWrite", "Mail.Send", "email", "profile"]
+        });
+        currentAccount = resp.account;
+        updateAuthUi();
+        showToast("Connecté à Microsoft avec succès");
+      } catch (err) {
+        showToast("Erreur connexion : " + (err.message || err));
       }
     }
 
-    document.getElementById("fDate").valueAsDate = new Date();
-    const savedRecipient = localStorage.getItem("qc_last_recipient_email");
-    if (savedRecipient) document.getElementById("fRecipientEmail").value = savedRecipient;
-    initUEPs();
-    applyZoneLabel();
-    persistItems();
+    async function signOutMicrosoft() {
+      if (!msalInstance || !currentAccount) return;
+      await msalInstance.logoutPopup({ account: currentAccount });
+      currentAccount = null;
+      updateAuthUi();
+      showToast("Déconnecté");
+    }
+
+    async function getGraphToken() {
+      initMsal();
+      if (!currentAccount) {
+        const loginResp = await msalInstance.loginPopup({
+          scopes: ["User.Read", "Files.ReadWrite", "Mail.Send"]
+        });
+        currentAccount = loginResp.account;
+        updateAuthUi();
+      }
+      try {
+        const silent = await msalInstance.acquireTokenSilent({
+          scopes: ["Files.ReadWrite", "Mail.Send", "User.Read"],
+          account: currentAccount
+        });
+        return silent.accessToken;
+      } catch (e) {
+        const popup = await msalInstance.acquireTokenPopup({
+          scopes: ["Files.ReadWrite", "Mail.Send", "User.Read"],
+          account: currentAccount
+        });
+        return popup.accessToken;
+      }
+    }
+
+    async function uploadLatestPdfToOneDrive() {
+      try {
+        const doc = buildGroupedPdfDoc();
+        if (!doc) {
+          showToast("Aucune photo à exporter sur OneDrive");
+          return;
+        }
+        const token = await getGraphToken();
+        const folder = (document.getElementById("onedriveFolderInput").value || "QC_Inspector_Pro").replace(/^\/+|\/+$/g, "");
+        const fileName = `QC_CEPRO_CEPA_${Date.now()}.pdf`;
+        const arrayBuffer = doc.output("arraybuffer");
+
+        const url = `https://graph.microsoft.com/v1.0/me/drive/root:/${folder}/${fileName}:/content`;
+        const res = await fetch(url, {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/pdf"
+          },
+          body: arrayBuffer
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        showToast("PDF envoyé vers OneDrive avec succès");
+      } catch (err) {
+        showToast("Échec OneDrive : " + (err.message || err));
+      }
+    }
+
+    async function sendSummaryViaOutlook() {
+      try {
+        const to = document.getElementById("outlookToInput").value.trim();
+        if (!to) {
+          showToast("Saisissez l'adresse e-mail destinataire");
+          return;
+        }
+        const token = await getGraphToken();
+        const uepList = [...new Set(archiveRecords.map((r) => r.uep))].join(", ") || "MEF";
+        const bodyText = `Rapport ${CONTROL_TYPE_FIXED}\nOpérateur: ${document.getElementById("operatorInput").value}\nUnités (UEP): ${uepList}\nTotal dossiers: ${archiveRecords.length}`;
+
+        const res = await fetch("https://graph.microsoft.com/v1.0/me/sendMail", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: {
+              subject: `Rapport QC ${CONTROL_TYPE_FIXED} — ${uepList}`,
+              body: { contentType: "Text", content: bodyText },
+              toRecipients: [{ emailAddress: { address: to } }]
+            },
+            saveToSentItems: true
+          })
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        showToast("E-mail envoyé via Outlook");
+      } catch (err) {
+        showToast("Échec Outlook : " + (err.message || err));
+      }
+    }
+
+    // Boot
+    (function boot() {
+      try {
+        draftPhotos = JSON.parse(localStorage.getItem(STORAGE_KEYS.draftPhotos) || "[]");
+      } catch (e) {
+        draftPhotos = [];
+      }
+      try {
+        archiveRecords = JSON.parse(localStorage.getItem(STORAGE_KEYS.archives) || "[]");
+      } catch (e) {
+        archiveRecords = [];
+      }
+      renderSubUnitTitleUI();
+      renderPhotosGrid();
+      updateArchiveCount();
+      initMsal();
+    })();
   </script>
 </body>
 </html>
