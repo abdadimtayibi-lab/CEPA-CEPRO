@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#090d16" />
-  <title>QC Inspector Pro — Local</title>
+  <title>QC Inspector Pro — Local HD</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -15,7 +15,6 @@
       --surface-2: #1f2937;
       --border: #2d3748;
       --accent: #3b82f6;
-      --accent-2: #1d4ed8;
       --ok: #10b981;
       --nok: #ef4444;
       --warn: #f59e0b;
@@ -33,7 +32,7 @@
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(9, 13, 22, 0.92);
+      background: rgba(9, 13, 22, 0.94);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
       padding: 12px 16px;
@@ -114,6 +113,49 @@
       color: var(--muted);
       margin-bottom: 4px;
     }
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .label-row label {
+      margin-bottom: 0;
+    }
+    .mini-link {
+      background: transparent;
+      border: none;
+      color: #60a5fa;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+    }
+    .mini-edit-box {
+      display: none;
+      gap: 6px;
+      margin-top: 6px;
+      margin-bottom: 8px;
+    }
+    .mini-edit-box.open {
+      display: flex;
+    }
+    .mini-edit-box input {
+      margin-bottom: 0;
+      padding: 7px 10px;
+      font-size: 0.84rem;
+    }
+    .mini-save-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 0 12px;
+      background: var(--ok);
+      color: #052e16;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
     input, select, textarea {
       width: 100%;
       padding: 10px 12px;
@@ -140,34 +182,44 @@
     .thumbs {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
+      gap: 10px;
+      margin-top: 12px;
     }
-    .thumb-wrap {
+    .thumb-card {
       position: relative;
-      width: 68px;
-      height: 68px;
-    }
-    .thumb-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      border-radius: 8px;
+      width: 84px;
+      background: var(--surface);
       border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px;
     }
-    .thumb-del {
-      position: absolute;
-      top: -6px;
-      right: -6px;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
+    .thumb-card img {
+      width: 100%;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 5px;
+      display: block;
+    }
+    .thumb-actions {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      gap: 4px;
+    }
+    .thumb-btn {
+      flex: 1;
       border: none;
-      background: var(--nok);
-      color: #fff;
-      font-size: 0.75rem;
+      border-radius: 4px;
+      padding: 3px 0;
+      font-size: 0.72rem;
       font-weight: 700;
       cursor: pointer;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .thumb-btn.del {
+      background: var(--nok);
+      color: #fff;
     }
     .btn {
       width: 100%;
@@ -235,6 +287,7 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
     .empty { text-align: center; color: var(--muted); padding: 14px 0; font-size: 0.88rem; }
+    .hint { font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
   </style>
 </head>
 <body>
@@ -243,7 +296,7 @@
     <div class="brand">
       <span>QC Inspector Pro</span>
     </div>
-    <span class="pill">Stockage Local</span>
+    <span class="pill">Local HD • Hors-ligne</span>
   </div>
 
   <div class="wrap">
@@ -293,14 +346,21 @@
             <select id="fUep" onchange="fillModules()"></select>
           </div>
           <div class="field">
-            <label>Module</label>
+            <div class="label-row">
+              <label id="moduleLabelText" for="fModule">Module</label>
+              <button type="button" class="mini-link" onclick="toggleModuleTitleEdit()">✏️ Modifier titre</button>
+            </div>
+            <div class="mini-edit-box" id="moduleTitleEditBox">
+              <input type="text" id="moduleTitleInput" placeholder="Ex: Module ou Pupitre..." />
+              <button type="button" class="mini-save-btn" onclick="saveModuleTitle()">OK</button>
+            </div>
             <select id="fModule"></select>
           </div>
         </div>
       </div>
 
       <div class="panel">
-        <h2 class="panel-title">Constat & Photos</h2>
+        <h2 class="panel-title">Constat & Photos Haute Netteté</h2>
         <div class="row">
           <div class="field">
             <label>Référence / Zone / Grabonnage</label>
@@ -321,12 +381,13 @@
         </div>
 
         <div class="field">
-          <label>Photos (enregistrées localement)</label>
+          <label>Photos (Haute résolution + ratio conservé dans le PDF)</label>
           <div class="dropzone" onclick="document.getElementById('fPhotos').click()">
-            Ajouter des photos depuis l'appareil
+            Appuyer pour ajouter des photos
             <input type="file" id="fPhotos" accept="image/*" multiple hidden onchange="addPhotos(event)" />
             <div class="thumbs" id="thumbsBox" onclick="event.stopPropagation()"></div>
           </div>
+          <div class="hint">Astuce : utilisez le bouton ↻ sur chaque photo pour la pivoter si nécessaire avant d'enregistrer.</div>
         </div>
 
         <button class="btn btn-blue" onclick="saveItem()">Enregistrer sur le téléphone</button>
@@ -338,7 +399,7 @@
       <div class="panel">
         <h2 class="panel-title">Export Téléphone (Downloads)</h2>
         <div class="row">
-          <button class="btn btn-green" onclick="downloadPDF()">Export PDF</button>
+          <button class="btn btn-green" onclick="downloadPDF()">Export PDF HD</button>
           <button class="btn btn-amber" onclick="downloadExcel()">Export Excel</button>
         </div>
         <button class="btn btn-blue" onclick="shareReport()">Partager PDF</button>
@@ -371,9 +432,40 @@
       "PFS": 5
     };
 
-    const STORAGE_KEY = "qc_inspector_pro_local_v1";
+    const STORAGE_KEY = "qc_inspector_pro_local_hd_v3";
+    const TITLE_KEY = "qc_inspector_pro_zone_label_v1";
     let draftPhotos = [];
     let items = loadItems();
+    let zoneLabel = loadZoneLabel();
+
+    function loadZoneLabel() {
+      return localStorage.getItem(TITLE_KEY) || "Module";
+    }
+
+    function applyZoneLabel() {
+      document.getElementById("moduleLabelText").textContent = zoneLabel;
+      document.getElementById("moduleTitleInput").value = zoneLabel;
+      fillModules();
+    }
+
+    function toggleModuleTitleEdit() {
+      const box = document.getElementById("moduleTitleEditBox");
+      box.classList.toggle("open");
+      if (box.classList.contains("open")) {
+        const inp = document.getElementById("moduleTitleInput");
+        inp.value = zoneLabel;
+        inp.focus();
+      }
+    }
+
+    function saveModuleTitle() {
+      const val = document.getElementById("moduleTitleInput").value.trim();
+      zoneLabel = val || "Module";
+      localStorage.setItem(TITLE_KEY, zoneLabel);
+      applyZoneLabel();
+      document.getElementById("moduleTitleEditBox").classList.remove("open");
+      toast(`Titre mis à jour : ${zoneLabel}`);
+    }
 
     function loadItems() {
       try {
@@ -384,8 +476,12 @@
     }
 
     function persistItems() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-      document.getElementById("recCount").textContent = items.length;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        document.getElementById("recCount").textContent = items.length;
+      } catch (err) {
+        alert("Mémoire locale pleine : exportez vos archives en PDF puis videz les anciens éléments.");
+      }
     }
 
     function toast(msg) {
@@ -418,7 +514,7 @@
       const count = MODULES_BY_UEP[uep] || 4;
       const modSel = document.getElementById("fModule");
       modSel.innerHTML = Array.from({ length: count }, (_, i) =>
-        `<option value="Module ${i + 1}">Module ${i + 1}</option>`
+        `<option value="${zoneLabel} ${i + 1}">${zoneLabel} ${i + 1}</option>`
       ).join("");
     }
 
@@ -429,12 +525,24 @@
         reader.onload = ev => {
           const img = new Image();
           img.onload = () => {
+            const maxSide = 1600;
+            const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+            const w = Math.round(img.width * scale);
+            const h = Math.round(img.height * scale);
+
             const canvas = document.createElement("canvas");
-            const scale = Math.min(1, 800 / img.width);
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-            draftPhotos.push(canvas.toDataURL("image/jpeg", 0.72));
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(img, 0, 0, w, h);
+
+            draftPhotos.push({
+              dataUrl: canvas.toDataURL("image/jpeg", 0.90),
+              width: w,
+              height: h
+            });
             renderThumbs();
           };
           img.src = ev.target.result;
@@ -444,6 +552,29 @@
       e.target.value = "";
     }
 
+    function rotateDraftPhoto(idx) {
+      const photo = draftPhotos[idx];
+      if (!photo) return;
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.height;
+        canvas.height = img.width;
+        const ctx = canvas.getContext("2d");
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(img, -img.width / 2, -img.height / 2);
+
+        draftPhotos[idx] = {
+          dataUrl: canvas.toDataURL("image/jpeg", 0.90),
+          width: canvas.width,
+          height: canvas.height
+        };
+        renderThumbs();
+      };
+      img.src = photo.dataUrl;
+    }
+
     function removeDraftPhoto(idx) {
       draftPhotos.splice(idx, 1);
       renderThumbs();
@@ -451,10 +582,13 @@
 
     function renderThumbs() {
       const box = document.getElementById("thumbsBox");
-      box.innerHTML = draftPhotos.map((src, i) => `
-        <div class="thumb-wrap">
-          <img src="${src}" alt="photo" />
-          <button type="button" class="thumb-del" onclick="removeDraftPhoto(${i})">×</button>
+      box.innerHTML = draftPhotos.map((p, i) => `
+        <div class="thumb-card">
+          <img src="${p.dataUrl}" alt="photo" />
+          <div class="thumb-actions">
+            <button type="button" class="thumb-btn" title="Pivoter 90°" onclick="rotateDraftPhoto(${i})">↻</button>
+            <button type="button" class="thumb-btn del" title="Supprimer" onclick="removeDraftPhoto(${i})">×</button>
+          </div>
         </div>
       `).join("");
     }
@@ -467,11 +601,12 @@
         type: document.getElementById("fType").value,
         user: document.getElementById("fUser").value.trim() || "Contrôleur",
         uep: document.getElementById("fUep").value,
+        zoneTitle: zoneLabel,
         module: document.getElementById("fModule").value,
         ref: document.getElementById("fRef").value.trim() || "-",
         status: document.getElementById("fStatus").value,
         notes: document.getElementById("fNotes").value.trim() || "-",
-        photos: [...draftPhotos]
+        photos: draftPhotos.map(p => ({ ...p }))
       };
 
       items.unshift(entry);
@@ -481,7 +616,7 @@
       renderThumbs();
       document.getElementById("fRef").value = "";
       document.getElementById("fNotes").value = "";
-      toast("Enregistré localement");
+      toast("Enregistré en haute qualité");
     }
 
     function deleteItem(id) {
@@ -516,9 +651,9 @@
           <div class="meta">${x.date} | ${x.shift} | Réf: ${x.ref}</div>
           <div class="notes">${x.notes}</div>
           <div class="item-foot">
-            <span class="meta" style="margin:0;">${x.photos.length} photo(s)</span>
+            <span class="meta" style="margin:0;">${x.photos.length} photo(s) HD</span>
             <div class="actions-inline">
-              <button class="btn btn-sm btn-green" onclick="downloadPDF([${x.id}])">PDF</button>
+              <button class="btn btn-sm btn-green" onclick="downloadPDF([${x.id}])">PDF HD</button>
               <button class="btn btn-sm btn-red" onclick="deleteItem(${x.id})">Suppr</button>
             </div>
           </div>
@@ -532,16 +667,22 @@
         : items;
 
       const { jsPDF } = window.jspdf;
-      const doc = new jsPDF();
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const margin = 12;
+      const maxImgW = pageW - margin * 2;
+      const maxImgH = 115;
 
       doc.setFontSize(15);
-      doc.text("QC Inspector Pro - Rapport Qualite", 14, 16);
+      doc.text("QC Inspector Pro - Rapport Qualite", margin, 16);
       doc.setFontSize(9);
-      doc.text(`Export local : ${new Date().toLocaleString("fr-FR")}`, 14, 22);
+      doc.text(`Export local HD : ${new Date().toLocaleString("fr-FR")} | Total : ${list.length}`, margin, 22);
 
       doc.autoTable({
         startY: 27,
-        head: [["Date", "Type", "UEP / Module", "Ref", "Etat", "Observations"]],
+        margin: { left: margin, right: margin },
+        head: [["Date", "Type", "UEP / Zone", "Ref", "Etat", "Observations"]],
         body: list.map(x => [
           x.date,
           x.type,
@@ -550,26 +691,48 @@
           x.status,
           x.notes
         ]),
-        styles: { fontSize: 8 },
+        styles: { fontSize: 8.5, cellPadding: 2.5 },
         headStyles: { fillColor: [17, 24, 39] }
       });
 
       let y = doc.lastAutoTable.finalY + 10;
-      list.forEach(x => {
-        if (x.photos && x.photos.length) {
-          if (y > 235) { doc.addPage(); y = 18; }
-          doc.setFontSize(9.5);
-          doc.text(`${x.type} - ${x.uep} ${x.module} (${x.date})`, 14, y);
-          y += 4;
-          let px = 14;
-          x.photos.forEach(src => {
-            if (px > 150) { px = 14; y += 44; }
-            if (y > 245) { doc.addPage(); y = 18; px = 14; }
-            doc.addImage(src, "JPEG", px, y, 38, 38);
-            px += 43;
-          });
-          y += 46;
-        }
+
+      list.forEach((x, idx) => {
+        if (!x.photos || !x.photos.length) return;
+
+        x.photos.forEach((photoObj, pIdx) => {
+          const src = typeof photoObj === "string" ? photoObj : photoObj.dataUrl;
+          const origW = photoObj.width || 1600;
+          const origH = photoObj.height || 1200;
+          const ratio = origW / origH;
+
+          let drawW = maxImgW;
+          let drawH = drawW / ratio;
+          if (drawH > maxImgH) {
+            drawH = maxImgH;
+            drawW = drawH * ratio;
+          }
+
+          if (y + drawH + 14 > pageH - margin) {
+            doc.addPage();
+            y = 16;
+          }
+
+          doc.setFillColor(241, 245, 249);
+          doc.rect(margin, y, pageW - margin * 2, 7, "F");
+          doc.setFontSize(9);
+          doc.setTextColor(15, 23, 42);
+          doc.text(
+            `#${idx + 1} (${pIdx + 1}/${x.photos.length}) | UEP: ${x.uep} > ${x.module} | ${x.type} (${x.date})`,
+            margin + 2,
+            y + 4.8
+          );
+          y += 9;
+
+          const xCentered = margin + (maxImgW - drawW) / 2;
+          doc.addImage(src, "JPEG", xCentered, y, drawW, drawH, undefined, "FAST");
+          y += drawH + 8;
+        });
       });
 
       return doc;
@@ -579,8 +742,8 @@
       if (!items.length) return toast("Aucune donnée à exporter");
       const doc = makePDF(subsetIds);
       const stamp = new Date().toISOString().slice(0, 10);
-      doc.save(`QC_Report_${stamp}.pdf`);
-      toast("PDF enregistré dans Downloads");
+      doc.save(`QC_Report_HD_${stamp}.pdf`);
+      toast("PDF HD enregistré dans Downloads");
     }
 
     function downloadExcel() {
@@ -591,7 +754,7 @@
         Type: x.type,
         Controleur: x.user,
         UEP: x.uep,
-        Module: x.module,
+        Zone_Module_Pupitre: x.module,
         Reference: x.ref,
         Etat: x.status,
         Observations: x.notes,
@@ -609,7 +772,7 @@
       if (!items.length) return toast("Aucune donnée à partager");
       const doc = makePDF();
       const stamp = new Date().toISOString().slice(0, 10);
-      const name = `QC_Report_${stamp}.pdf`;
+      const name = `QC_Report_HD_${stamp}.pdf`;
       const file = new File([doc.output("blob")], name, { type: "application/pdf" });
 
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -618,21 +781,16 @@
         } catch {}
       } else {
         doc.save(name);
-        toast("PDF téléchargé dans Downloads");
+        toast("PDF HD téléchargé dans Downloads");
       }
     }
 
     async function copyWhatsApp() {
       if (!items.length) return toast("Aucune donnée à copier");
       const lines = items.slice(0, 15).map(x =>
-        `• [${x.status}] ${x.type} | ${x.uep} (${x.module}) | Réf: ${x.ref}
-  ${x.notes}`
-      ).join("
-
-");
-      const msg = `*Suivi Qualité (${new Date().toLocaleDateString("fr-FR")})*
-
-${lines}`;
+        `• [${x.status}] ${x.type} | ${x.uep} (${x.module}) | Réf: ${x.ref}\n  ${x.notes}`
+      ).join("\n\n");
+      const msg = `*Suivi Qualité (${new Date().toLocaleDateString("fr-FR")})*\n\n${lines}`;
 
       try {
         await navigator.clipboard.writeText(msg);
@@ -644,6 +802,7 @@ ${lines}`;
 
     document.getElementById("fDate").valueAsDate = new Date();
     initUEPs();
+    applyZoneLabel();
     persistItems();
   </script>
 </body>
