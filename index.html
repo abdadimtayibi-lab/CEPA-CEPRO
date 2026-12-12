@@ -653,8 +653,8 @@
       const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
       const pageW = doc.internal.pageSize.getWidth();
       const pageH = doc.internal.pageSize.getHeight();
-      const margin = 12;
-      let y = 14;
+      const margin = 10;
+      let y = 12;
 
 
       const allPhotos = [];
@@ -688,7 +688,7 @@
           if (lastUep !== null) {
             doc.addPage();
           }
-          y = 14;
+          y = 12;
           lastUep = item.uep;
 
 
@@ -705,25 +705,25 @@
           doc.text(`UNITE (UEP) : ${String(item.uep).toUpperCase()}`, margin + 6, y + 8.5);
 
 
-          doc.setFontSize(9.5);
+          doc.setFontSize(10);
           doc.setTextColor(110, 231, 183);
-          doc.text(`Controle : ${item.controlType}   |   Operateur : ${item.operator}`, margin + 6, y + 15);
+          doc.text(`Controle : ${item.controlType}   |   ${item.operator}`, margin + 6, y + 15);
 
 
-          y += 25;
+          y += 24;
         }
 
 
         const maxW = pageW - margin * 2;
-        const maxH = 90;
+        const maxH = 195;
         const ratio = Math.min(maxW / item.width, maxH / item.height);
         const drawW = item.width * ratio;
         const drawH = item.height * ratio;
 
 
-        if (y + drawH + 12 > pageH - margin) {
+        if (y + drawH + 10 > pageH - margin) {
           doc.addPage();
-          y = 14;
+          y = 12;
 
 
           doc.setFillColor(30, 41, 59);
@@ -732,7 +732,7 @@
           doc.setFont("helvetica", "bold");
           doc.setFontSize(11);
           doc.text(`UNITE (UEP) : ${String(item.uep).toUpperCase()} (Suite)`, margin + 4, y + 6.8);
-          y += 15;
+          y += 14;
         }
 
 
