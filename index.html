@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="fr" dir="ltr">
 <head>
   <meta charset="UTF-8" />
@@ -8,7 +8,10 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <script src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"></script>
+  <script
+    src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"
+    onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js';"
+  ></script>
   <style>
     body {
       background-color: #090e1a;
@@ -55,6 +58,7 @@
     </div>
   </header>
 
+
   <!-- Navigation Tabs -->
   <nav class="max-w-3xl mx-auto px-4 pt-3 flex gap-2">
     <button id="tabSuivi" onclick="switchTab('suivi')" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-bold bg-blue-600 text-white">
@@ -64,6 +68,7 @@
       Archives (<span id="archiveCount">0</span>)
     </button>
   </nav>
+
 
   <!-- Main Container -->
   <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
@@ -78,11 +83,13 @@
           </div>
         </div>
 
+
         <!-- Opérateur / Contrôleur -->
         <div>
           <label for="operatorInput" class="block text-xs font-semibold text-slate-400 mb-1.5">Opérateur / Contrôleur</label>
           <input id="operatorInput" type="text" class="input-dark uppercase font-semibold" value="ABDELADIM ET-TAYEBY" />
         </div>
+
 
         <!-- Unité (UEP) -->
         <div>
@@ -101,7 +108,8 @@
           </select>
         </div>
 
-        <!-- Free Name Input + Ajouter Button (No forced renumbering of existing items) -->
+
+        <!-- Free Name Input + Ajouter Button -->
         <div>
           <label for="newItemNameInput" class="block text-xs font-semibold text-slate-400 mb-1.5">
             Nom du Module / Pupitre / Élément à ajouter
@@ -124,6 +132,7 @@
           </div>
         </div>
 
+
         <div class="flex items-center justify-between pt-0.5">
           <span class="text-xs text-slate-400">
             Unité active : <strong id="activeUepLabel" class="text-white">CDC G</strong>
@@ -133,6 +142,7 @@
           </span>
         </div>
       </div>
+
 
       <!-- Hidden Camera Input -->
       <input
@@ -144,14 +154,17 @@
         onchange="handleCapturedPhoto(event)"
       />
 
+
       <!-- Individual Cards per Sub-Unit -->
       <div id="subUnitsContainer" class="space-y-4"></div>
+
 
       <!-- Save All Current UEP Sub-Units Button -->
       <button type="button" onclick="saveCurrentUepToArchive()" class="btn-primary w-full py-3.5 px-4 text-sm sm:text-base shadow-lg">
         Enregistrer sur le téléphone
       </button>
     </section>
+
 
     <!-- TAB 2: ARCHIVES & CLOUD -->
     <section id="viewArchives" class="hidden space-y-4">
@@ -160,6 +173,7 @@
           <h2 class="text-sm font-bold text-white">Connexion Microsoft (OneDrive & Outlook)</h2>
           <span id="sessionUserPill" class="text-xs text-emerald-400 font-semibold"></span>
         </div>
+
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
@@ -172,10 +186,12 @@
           </div>
         </div>
 
+
         <div>
           <label class="block text-[11px] text-slate-400 mb-1">Destinataire Outlook</label>
           <input id="outlookToInput" type="email" class="input-dark text-xs" value="abdeladimet-tayeby@outlook.com" />
         </div>
+
 
         <div class="flex flex-wrap gap-2 pt-1">
           <button type="button" onclick="signInMicrosoft()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">
@@ -192,6 +208,7 @@
           </button>
         </div>
 
+
         <div class="flex flex-wrap gap-2 pt-1">
           <button type="button" onclick="uploadLatestPdfToOneDrive()" class="flex-1 py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
             ☁️ Sauvegarder sur OneDrive
@@ -202,37 +219,43 @@
         </div>
       </div>
 
+
       <div id="archivesList" class="space-y-3"></div>
     </section>
   </main>
 
+
   <!-- Toast -->
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold border border-sky-500/60 shadow-2xl"></div>
+
 
   <script>
     const CONTROL_TYPE_FIXED = "CEPRO/CEPA";
     const REDIRECT_URI_EXACT = "https://abdadimtayibi-lab.github.io/CEPA-CEPRO/index.html";
     const UEP_LIST = ["MEF", "ARMA", "TABCO", "CDC G", "CDC D", "OUV", "UAV", "ATL6", "UAR", "PFS"];
 
+
     const STORAGE_KEYS = {
       uepWorkspace: "qc_pro_uep_workspace_v3",
       archives: "qc_pro_archives_v3"
     };
 
-    // workspaceByUep[uep] = [ { id, name, photos: [{ id, dataUrl, width, height, timestamp }] } ]
+
     let workspaceByUep = {};
     let archiveRecords = [];
     let activeCaptureTarget = null;
     let msalInstance = null;
     let currentAccount = null;
 
+
     function showToast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 3000);
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
     }
+
 
     function switchTab(tab) {
       const isSuivi = tab === "suivi";
@@ -246,6 +269,7 @@
         : "flex-1 py-2.5 px-3 rounded-xl text-sm font-bold bg-slate-800 text-slate-300 border border-slate-700";
       if (!isSuivi) renderArchives();
     }
+
 
     function ensureWorkspaceInitialized() {
       for (const uep of UEP_LIST) {
@@ -261,6 +285,7 @@
       }
     }
 
+
     function persistWorkspace() {
       try {
         localStorage.setItem(STORAGE_KEYS.uepWorkspace, JSON.stringify(workspaceByUep));
@@ -269,17 +294,19 @@
       }
     }
 
-    // Adds a new card with the exact name typed by the user, without changing other cards' names
+
     function addCustomSubUnit() {
       const uep = document.getElementById("uepSelect").value;
       const inputEl = document.getElementById("newItemNameInput");
       const enteredName = inputEl.value.trim();
+
 
       if (!enteredName) {
         showToast("Écrivez le nom souhaité puis appuyez sur Ajouter");
         inputEl.focus();
         return;
       }
+
 
       const list = workspaceByUep[uep] || [];
       list.push({
@@ -288,12 +315,14 @@
         photos: []
       });
 
+
       workspaceByUep[uep] = list;
       inputEl.value = "";
       persistWorkspace();
       renderUepWorkspace();
       showToast(`Ajouté : ${enteredName}`);
     }
+
 
     function renameSubUnitItem(subUnitId, newName) {
       const uep = document.getElementById("uepSelect").value;
@@ -307,6 +336,7 @@
         renderUepWorkspace();
       }
     }
+
 
     function removeSubUnitItem(subUnitId) {
       const uep = document.getElementById("uepSelect").value;
@@ -322,6 +352,7 @@
       showToast("Supprimé");
     }
 
+
     function triggerCameraForSubUnit(subUnitId) {
       const uep = document.getElementById("uepSelect").value;
       activeCaptureTarget = { uep, subUnitId };
@@ -330,14 +361,17 @@
       input.click();
     }
 
+
     function handleCapturedPhoto(event) {
       const file = event.target.files && event.target.files[0];
       if (!file || !activeCaptureTarget) return;
+
 
       const { uep, subUnitId } = activeCaptureTarget;
       const list = workspaceByUep[uep] || [];
       const subUnit = list.find((s) => s.id === subUnitId);
       if (!subUnit) return;
+
 
       const reader = new FileReader();
       reader.onload = function (e) {
@@ -362,6 +396,7 @@
           ctx.drawImage(img, 0, 0, w, h);
           const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
 
+
           subUnit.photos.push({
             id: "ph_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
             dataUrl,
@@ -369,6 +404,7 @@
             height: h,
             timestamp: new Date().toISOString()
           });
+
 
           persistWorkspace();
           renderUepWorkspace();
@@ -379,6 +415,7 @@
       reader.readAsDataURL(file);
     }
 
+
     function rotateSubUnitPhoto(subUnitId, photoId) {
       const uep = document.getElementById("uepSelect").value;
       const list = workspaceByUep[uep] || [];
@@ -386,6 +423,7 @@
       if (!subUnit) return;
       const photo = subUnit.photos.find((p) => p.id === photoId);
       if (!photo) return;
+
 
       const img = new Image();
       img.onload = function () {
@@ -405,6 +443,7 @@
       img.src = photo.dataUrl;
     }
 
+
     function deleteSubUnitPhoto(subUnitId, photoId) {
       const uep = document.getElementById("uepSelect").value;
       const list = workspaceByUep[uep] || [];
@@ -415,20 +454,25 @@
       renderUepWorkspace();
     }
 
+
     function renderUepWorkspace() {
       const uep = document.getElementById("uepSelect").value;
       document.getElementById("activeUepLabel").textContent = uep;
+
 
       const list = workspaceByUep[uep] || [];
       const totalPhotos = list.reduce((acc, s) => acc + (s.photos ? s.photos.length : 0), 0);
       document.getElementById("totalUepPhotosBadge").textContent = `${totalPhotos} photo${totalPhotos > 1 ? "s" : ""}`;
 
+
       const container = document.getElementById("subUnitsContainer");
       container.innerHTML = "";
+
 
       list.forEach((sub) => {
         const card = document.createElement("div");
         card.className = "card p-4 space-y-3";
+
 
         const photosHtml = (sub.photos || [])
           .map(
@@ -446,6 +490,7 @@
           `
           )
           .join("");
+
 
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2">
@@ -468,6 +513,7 @@
             </button>
           </div>
 
+
           <button
             type="button"
             onclick="triggerCameraForSubUnit('${sub.id}')"
@@ -477,14 +523,17 @@
             <span>Photo pour ${escapeHtmlText(sub.name)} (${escapeHtmlText(uep)})</span>
           </button>
 
+
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
             ${photosHtml}
           </div>
         `;
 
+
         container.appendChild(card);
       });
     }
+
 
     function escapeHtmlText(str) {
       return String(str || "")
@@ -492,6 +541,7 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;");
     }
+
 
     function escapeHtmlAttr(str) {
       return String(str || "")
@@ -501,18 +551,22 @@
         .replace(/>/g, "&gt;");
     }
 
+
     function saveCurrentUepToArchive() {
       const uep = document.getElementById("uepSelect").value;
       const list = workspaceByUep[uep] || [];
       const itemsWithPhotos = list.filter((s) => Array.isArray(s.photos) && s.photos.length > 0);
+
 
       if (itemsWithPhotos.length === 0) {
         showToast(`Ajoutez au moins une photo dans ${uep} avant d'enregistrer`);
         return;
       }
 
+
       const operator = (document.getElementById("operatorInput").value || "ABDELADIM ET-TAYEBY").trim().toUpperCase();
       const createdAt = new Date().toLocaleString("fr-FR");
+
 
       const flattenedPhotos = [];
       for (const item of itemsWithPhotos) {
@@ -525,6 +579,7 @@
         }
       }
 
+
       const record = {
         id: "QC_" + Date.now(),
         controlType: CONTROL_TYPE_FIXED,
@@ -535,8 +590,10 @@
         photos: flattenedPhotos
       };
 
+
       archiveRecords.unshift(record);
       localStorage.setItem(STORAGE_KEYS.archives, JSON.stringify(archiveRecords));
+
 
       workspaceByUep[uep] = list.map((s) => ({ ...s, photos: [] }));
       persistWorkspace();
@@ -545,6 +602,7 @@
       showToast(`Enregistré (${uep} — ${flattenedPhotos.length} photo(s))`);
     }
 
+
     function deleteArchiveRecord(id) {
       archiveRecords = archiveRecords.filter((r) => r.id !== id);
       localStorage.setItem(STORAGE_KEYS.archives, JSON.stringify(archiveRecords));
@@ -552,9 +610,11 @@
       renderArchives();
     }
 
+
     function updateArchiveCount() {
       document.getElementById("archiveCount").textContent = archiveRecords.length;
     }
+
 
     function renderArchives() {
       const container = document.getElementById("archivesList");
@@ -583,6 +643,7 @@
         .join("");
     }
 
+
     function buildGroupedPdfDoc() {
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
@@ -590,6 +651,7 @@
       const pageH = doc.internal.pageSize.getHeight();
       const margin = 12;
       let y = 14;
+
 
       const allPhotos = [];
       for (const rec of archiveRecords) {
@@ -607,11 +669,15 @@
         }
       }
 
+
       if (!allPhotos.length) return null;
+
 
       allPhotos.sort((a, b) => String(a.uep).localeCompare(String(b.uep)));
 
+
       let lastUep = null;
+
 
       for (const item of allPhotos) {
         if (item.uep !== lastUep) {
@@ -621,23 +687,28 @@
           y = 14;
           lastUep = item.uep;
 
+
           doc.setFillColor(15, 23, 42);
           doc.roundedRect(margin, y, pageW - margin * 2, 19, 3, 3, "F");
           doc.setDrawColor(16, 185, 129);
           doc.setLineWidth(1.4);
           doc.line(margin, y, margin, y + 19);
 
+
           doc.setTextColor(255, 255, 255);
           doc.setFont("helvetica", "bold");
           doc.setFontSize(16);
           doc.text(`UNITE (UEP) : ${String(item.uep).toUpperCase()}`, margin + 6, y + 8.5);
 
+
           doc.setFontSize(9.5);
           doc.setTextColor(110, 231, 183);
           doc.text(`Controle : ${item.controlType}   |   Operateur : ${item.operator}`, margin + 6, y + 15);
 
+
           y += 25;
         }
+
 
         const maxW = pageW - margin * 2;
         const maxH = 90;
@@ -645,9 +716,11 @@
         const drawW = item.width * ratio;
         const drawH = item.height * ratio;
 
+
         if (y + drawH + 12 > pageH - margin) {
           doc.addPage();
           y = 14;
+
 
           doc.setFillColor(30, 41, 59);
           doc.rect(margin, y, pageW - margin * 2, 10, "F");
@@ -658,11 +731,13 @@
           y += 15;
         }
 
+
         doc.setTextColor(15, 23, 42);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(10.5);
         doc.text(`[${item.uep}] ${item.subUnitName} — ${item.createdAt}`, margin, y);
         y += 3;
+
 
         try {
           doc.addImage(item.dataUrl, "JPEG", margin, y, drawW, drawH);
@@ -672,8 +747,10 @@
         y += drawH + 8;
       }
 
+
       return doc;
     }
+
 
     function exportPdfGroupedByUep() {
       const doc = buildGroupedPdfDoc();
@@ -684,6 +761,7 @@
       doc.save(`QC_CEPRO_CEPA_${Date.now()}.pdf`);
       showToast("PDF HD généré avec séparateurs UEP clairs");
     }
+
 
     function exportExcelArchive() {
       if (!archiveRecords.length) {
@@ -706,25 +784,39 @@
       showToast("Fichier Excel téléchargé");
     }
 
-    function initMsal() {
-      const clientId = document.getElementById("clientIdInput").value.trim() || "7a90e85d-57ab-44a3-bf9e-9423dbfe9b27";
-      msalInstance = new msal.PublicClientApplication({
-        auth: {
-          clientId,
-          authority: "https://login.microsoftonline.com/common",
-          redirectUri: REDIRECT_URI_EXACT
-        },
-        cache: {
-          cacheLocation: "localStorage",
-          storeAuthStateInCookie: false
-        }
-      });
-      const accounts = msalInstance.getAllAccounts();
-      if (accounts.length > 0) {
-        currentAccount = accounts[0];
-        updateAuthUi();
+
+    function ensureMsalLoaded() {
+      if (!window.msal || !window.msal.PublicClientApplication) {
+        throw new Error("مكتبة MSAL لم تُحمَّل (تحقق من الاتصال بالإنترنت أو مانع المحتوى في المتصفح)");
       }
     }
+
+
+    function initMsal() {
+      try {
+        ensureMsalLoaded();
+        const clientId = document.getElementById("clientIdInput").value.trim() || "7a90e85d-57ab-44a3-bf9e-9423dbfe9b27";
+        msalInstance = new window.msal.PublicClientApplication({
+          auth: {
+            clientId,
+            authority: "https://login.microsoftonline.com/common",
+            redirectUri: REDIRECT_URI_EXACT
+          },
+          cache: {
+            cacheLocation: "localStorage",
+            storeAuthStateInCookie: false
+          }
+        });
+        const accounts = msalInstance.getAllAccounts();
+        if (accounts.length > 0) {
+          currentAccount = accounts[0];
+          updateAuthUi();
+        }
+      } catch (e) {
+        msalInstance = null;
+      }
+    }
+
 
     function updateAuthUi() {
       const statusEl = document.getElementById("authStatus");
@@ -740,9 +832,14 @@
       }
     }
 
+
     async function signInMicrosoft() {
       try {
+        ensureMsalLoaded();
         initMsal();
+        if (!msalInstance) {
+          throw new Error("تعذرت تهيئة مكتبة تسجيل الدخول");
+        }
         const resp = await msalInstance.loginPopup({
           scopes: ["User.Read", "Files.ReadWrite", "Mail.Send", "email", "profile"]
         });
@@ -754,15 +851,22 @@
       }
     }
 
+
     async function signOutMicrosoft() {
-      if (!msalInstance || !currentAccount) return;
-      await msalInstance.logoutPopup({ account: currentAccount });
-      currentAccount = null;
-      updateAuthUi();
-      showToast("Déconnecté");
+      try {
+        if (!msalInstance || !currentAccount) return;
+        await msalInstance.logoutPopup({ account: currentAccount });
+        currentAccount = null;
+        updateAuthUi();
+        showToast("Déconnecté");
+      } catch (err) {
+        showToast("Erreur déconnexion : " + (err.message || err));
+      }
     }
 
+
     async function getGraphToken() {
+      ensureMsalLoaded();
       initMsal();
       if (!currentAccount) {
         const loginResp = await msalInstance.loginPopup({
@@ -786,6 +890,7 @@
       }
     }
 
+
     async function uploadLatestPdfToOneDrive() {
       try {
         const doc = buildGroupedPdfDoc();
@@ -798,6 +903,7 @@
         const fileName = `QC_CEPRO_CEPA_${Date.now()}.pdf`;
         const arrayBuffer = doc.output("arraybuffer");
 
+
         const url = `https://graph.microsoft.com/v1.0/me/drive/root:/${folder}/${fileName}:/content`;
         const res = await fetch(url, {
           method: "PUT",
@@ -808,12 +914,14 @@
           body: arrayBuffer
         });
 
+
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         showToast("PDF envoyé vers OneDrive avec succès");
       } catch (err) {
         showToast("Échec OneDrive : " + (err.message || err));
       }
     }
+
 
     async function sendSummaryViaOutlook() {
       try {
@@ -825,6 +933,7 @@
         const token = await getGraphToken();
         const uepList = [...new Set(archiveRecords.map((r) => r.uep))].join(", ") || "MEF";
         const bodyText = `Rapport ${CONTROL_TYPE_FIXED}\nOpérateur: ${document.getElementById("operatorInput").value}\nUnités (UEP): ${uepList}\nTotal dossiers: ${archiveRecords.length}`;
+
 
         const res = await fetch("https://graph.microsoft.com/v1.0/me/sendMail", {
           method: "POST",
@@ -842,12 +951,14 @@
           })
         });
 
+
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         showToast("E-mail envoyé via Outlook");
       } catch (err) {
         showToast("Échec Outlook : " + (err.message || err));
       }
     }
+
 
     (function boot() {
       try {
