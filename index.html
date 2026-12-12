@@ -4,10 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#090d16" />
-  <title>QC Inspector Pro — Local HD</title>
+  <title>QC Inspector Pro — Local HD & Cloud</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -15,6 +16,7 @@
       --surface-2: #1f2937;
       --border: #2d3748;
       --accent: #3b82f6;
+      --ms-blue: #0078d4;
       --ok: #10b981;
       --nok: #ef4444;
       --warn: #f59e0b;
@@ -39,6 +41,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
     .brand {
       display: flex;
@@ -55,6 +58,7 @@
       border: 1px solid rgba(16, 185, 129, 0.4);
       padding: 3px 9px;
       border-radius: 999px;
+      white-space: nowrap;
     }
     .wrap {
       max-width: 720px;
@@ -235,7 +239,12 @@
       gap: 7px;
       margin-bottom: 8px;
     }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
     .btn-blue { background: var(--accent); color: #fff; }
+    .btn-ms { background: var(--ms-blue); color: #fff; }
     .btn-green { background: var(--ok); color: #052e16; }
     .btn-amber { background: var(--warn); color: #1f1300; }
     .btn-dark { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
@@ -246,6 +255,23 @@
       margin: 0;
     }
     .btn-red { background: var(--nok); color: #fff; }
+    .cloud-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .cloud-status {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     .item {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -285,26 +311,9 @@
       z-index: 200;
       display: none;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      max-width: 92vw;
+      text-align: center;
     }
-    .sub-editor {
-      display: none;
-      background: var(--bg);
-      border: 1px solid var(--accent);
-      border-radius: 10px;
-      padding: 10px;
-      margin: 6px 0 10px;
-    }
-    .sub-editor.open { display: block; }
-    .sub-editor h4 { margin: 0 0 8px; font-size: 0.82rem; color: #e5e7eb; }
-    .sub-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
-    .sub-row input { margin: 0; padding: 7px 10px; font-size: 0.84rem; }
-    .sub-row .num { color: var(--muted); font-size: 0.75rem; min-width: 18px; text-align: center; }
-    .sub-del {
-      border: none; border-radius: 6px; background: var(--nok); color: #fff;
-      width: 30px; height: 30px; font-weight: 700; cursor: pointer; flex: none;
-    }
-    .sub-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .sub-actions .btn { width: auto; flex: 1 1 45%; margin: 0; padding: 8px 10px; font-size: 0.78rem; }
     .empty { text-align: center; color: var(--muted); padding: 14px 0; font-size: 0.88rem; }
     .hint { font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
   </style>
@@ -315,7 +324,7 @@
     <div class="brand">
       <span>QC Inspector Pro</span>
     </div>
-    <span class="pill">Local HD • Hors-ligne</span>
+    <span class="pill" id="topStatusPill">Local HD + Cloud</span>
   </div>
 
   <div class="wrap">
@@ -362,31 +371,18 @@
         <div class="row">
           <div class="field">
             <label>Unité (UEP)</label>
-            <select id="fUep" onchange="closeSubEditor(); fillModules()"></select>
+            <select id="fUep" onchange="fillModules()"></select>
           </div>
           <div class="field">
             <div class="label-row">
               <label id="moduleLabelText" for="fModule">Module</label>
-              <button type="button" class="mini-link" onclick="toggleSubEditor()">✏️ Modifier noms</button>
+              <button type="button" class="mini-link" onclick="toggleModuleTitleEdit()">✏️ Modifier titre</button>
+            </div>
+            <div class="mini-edit-box" id="moduleTitleEditBox">
+              <input type="text" id="moduleTitleInput" placeholder="Ex: Module ou Pupitre..." />
+              <button type="button" class="mini-save-btn" onclick="saveModuleTitle()">OK</button>
             </div>
             <select id="fModule"></select>
-          </div>
-        </div>
-
-        <div class="sub-editor" id="subEditor">
-          <h4>Sous-unités de <span id="subEditorUep"></span></h4>
-          <div class="field" style="margin-bottom:8px;">
-            <label>Type (ex : Module, Pupitre, Poste...)</label>
-            <input type="text" id="subLabelInput" oninput="editDraft.label = this.value" placeholder="Module ou Pupitre..." />
-          </div>
-          <div id="subRows"></div>
-          <div class="sub-actions">
-            <button type="button" class="btn btn-dark" onclick="addSubRow()">＋ Ajouter</button>
-            <button type="button" class="btn btn-dark" onclick="autoNumberSub()">Renumeroter avec le type</button>
-            <button type="button" class="btn btn-dark" onclick="applyTypeToAll()">Type → toutes les UEP</button>
-            <button type="button" class="btn btn-dark" onclick="resetSub()">Réinitialiser</button>
-            <button type="button" class="btn btn-green" onclick="saveSubEditor()">✔ Enregistrer</button>
-            <button type="button" class="btn btn-dark" onclick="closeSubEditor()">Annuler</button>
           </div>
         </div>
       </div>
@@ -428,13 +424,30 @@
 
     <!-- Archives & Export -->
     <div id="viewList" style="display:none;">
+      <!-- Section Cloud Microsoft -->
       <div class="panel">
-        <h2 class="panel-title">Export Téléphone (Downloads)</h2>
+        <h2 class="panel-title">Synchronisation Cloud Microsoft (OneDrive & Outlook)</h2>
+        <div class="cloud-box">
+          <div class="cloud-status">
+            <span id="msAccountLabel">Non connecté à Microsoft</span>
+            <button id="btnMsAuth" class="btn btn-sm btn-ms" onclick="handleMsAuth()">Connexion Microsoft</button>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label>Email destinataire (pour envoi Outlook)</label>
+            <input type="email" id="fRecipientEmail" placeholder="Ex: imane.taibi@stellantis.com" />
+          </div>
+          <div class="row">
+            <button id="btnOneDrive" class="btn btn-ms" onclick="uploadToOneDrive()">☁️ Sauvegarder sur OneDrive</button>
+            <button id="btnOutlook" class="btn btn-dark" onclick="sendViaOutlook()">✉️ Envoyer par Outlook</button>
+          </div>
+        </div>
+
+        <h2 class="panel-title" style="margin-top:14px;">Export Téléphone (Hors-ligne)</h2>
         <div class="row">
           <button class="btn btn-green" onclick="downloadPDF()">Export PDF HD</button>
           <button class="btn btn-amber" onclick="downloadExcel()">Export Excel</button>
         </div>
-        <button class="btn btn-blue" onclick="shareReport()">Partager PDF</button>
+        <button class="btn btn-blue" onclick="shareReport()">Partager PDF (WhatsApp / Mobile)</button>
         <button class="btn btn-dark" onclick="copyWhatsApp()">Copier résumé WhatsApp</button>
       </div>
 
@@ -451,6 +464,208 @@
   <div class="toast" id="toastBox"></div>
 
   <script>
+    // Configuration Microsoft Entra / Azure SPA
+    const MSAL_CONFIG = {
+      auth: {
+        clientId: "7a90e85d-57ab-44a3-bf9e-9423dbfe9b27",
+        authority: "https://login.microsoftonline.com/common",
+        redirectUri: "https://abdadimtayibi-lab.github.io/CEPA-CEPRO/"
+      },
+      cache: {
+        cacheLocation: "localStorage",
+        storeAuthStateInCookie: false
+      }
+    };
+
+    const GRAPH_SCOPES = ["User.Read", "Files.ReadWrite", "Mail.Send"];
+    let msalInstance = null;
+    let activeMsAccount = null;
+
+    if (window.msal) {
+      msalInstance = new msal.PublicClientApplication(MSAL_CONFIG);
+      msalInstance.handleRedirectPromise().then(resp => {
+        if (resp && resp.account) {
+          activeMsAccount = resp.account;
+        } else {
+          const accounts = msalInstance.getAllAccounts();
+          if (accounts.length > 0) activeMsAccount = accounts[0];
+        }
+        updateMsUI();
+      }).catch(err => {
+        console.error("MSAL Redirect Error:", err);
+      });
+    }
+
+    function updateMsUI() {
+      const lbl = document.getElementById("msAccountLabel");
+      const btn = document.getElementById("btnMsAuth");
+      if (activeMsAccount) {
+        lbl.innerHTML = `<strong style="color:#10b981;">Connecté :</strong> ${activeMsAccount.username}`;
+        btn.textContent = "Déconnexion";
+        btn.className = "btn btn-sm btn-red";
+      } else {
+        lbl.textContent = "Non connecté à Microsoft";
+        btn.textContent = "Connexion Microsoft";
+        btn.className = "btn btn-sm btn-ms";
+      }
+    }
+
+    async function handleMsAuth() {
+      if (!msalInstance) return toast("Bibliothèque Microsoft non chargée (vérifiez internet)");
+      if (activeMsAccount) {
+        await msalInstance.logoutPopup({ account: activeMsAccount }).catch(() => {});
+        activeMsAccount = null;
+        updateMsUI();
+        toast("Déconnecté de Microsoft");
+        return;
+      }
+      try {
+        const res = await msalInstance.loginPopup({ scopes: GRAPH_SCOPES });
+        activeMsAccount = res.account;
+        updateMsUI();
+        toast("Connecté : " + activeMsAccount.username);
+      } catch (e) {
+        if (e.errorCode && e.errorCode.includes("popup")) {
+          msalInstance.loginRedirect({ scopes: GRAPH_SCOPES });
+        } else {
+          toast("Échec de connexion : " + (e.message || "Erreur"));
+        }
+      }
+    }
+
+    async function getGraphToken() {
+      if (!msalInstance) throw new Error("MSAL indisponible");
+      if (!activeMsAccount) {
+        const res = await msalInstance.loginPopup({ scopes: GRAPH_SCOPES });
+        activeMsAccount = res.account;
+        updateMsUI();
+      }
+      try {
+        const tokenResp = await msalInstance.acquireTokenSilent({
+          scopes: GRAPH_SCOPES,
+          account: activeMsAccount
+        });
+        return tokenResp.accessToken;
+      } catch {
+        const tokenResp = await msalInstance.acquireTokenPopup({
+          scopes: GRAPH_SCOPES,
+          account: activeMsAccount
+        });
+        return tokenResp.accessToken;
+      }
+    }
+
+    async function uploadToOneDrive() {
+      if (!items.length) return toast("Aucune donnée à sauvegarder");
+      const btn = document.getElementById("btnOneDrive");
+      btn.disabled = true;
+      btn.textContent = "⏳ Envoi vers OneDrive...";
+      try {
+        const token = await getGraphToken();
+        const doc = makePDF();
+        const pdfBlob = doc.output("blob");
+        const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+        const fileName = `QC_Report_HD_${stamp}.pdf`;
+
+        const uploadUrl = `https://graph.microsoft.com/v1.0/me/drive/root:/QC_Inspector_Pro/${fileName}:/content`;
+        const resp = await fetch(uploadUrl, {
+          method: "PUT",
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/pdf"
+          },
+          body: pdfBlob
+        });
+
+        if (!resp.ok) {
+          const errText = await resp.text();
+          throw new Error(errText || resp.statusText);
+        }
+        toast("✅ Enregistré dans OneDrive / QC_Inspector_Pro");
+      } catch (e) {
+        alert("Erreur OneDrive : " + (e.message || e));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "☁️ Sauvegarder sur OneDrive";
+      }
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const base64 = reader.result.split(",")[1];
+          resolve(base64);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function sendViaOutlook() {
+      if (!items.length) return toast("Aucune donnée à envoyer");
+      const toEmail = document.getElementById("fRecipientEmail").value.trim();
+      if (!toEmail || !toEmail.includes("@")) {
+        return toast("Veuillez saisir une adresse email valide");
+      }
+      localStorage.setItem("qc_last_recipient_email", toEmail);
+
+      const btn = document.getElementById("btnOutlook");
+      btn.disabled = true;
+      btn.textContent = "⏳ Envoi Outlook...";
+      try {
+        const token = await getGraphToken();
+        const doc = makePDF();
+        const pdfBlob = doc.output("blob");
+        const base64Pdf = await blobToBase64(pdfBlob);
+        const stamp = new Date().toISOString().slice(0, 10);
+        const fileName = `QC_Report_HD_${stamp}.pdf`;
+
+        const mailPayload = {
+          message: {
+            subject: `Rapport Qualité QC Inspector Pro - ${stamp}`,
+            body: {
+              contentType: "Text",
+              content: `Bonjour,\n\nVeuillez trouver ci-joint le rapport de contrôle qualité (${items.length} enregistrement(s)) généré depuis QC Inspector Pro.\n\nCordialement.`
+            },
+            toRecipients: [
+              { emailAddress: { address: toEmail } }
+            ],
+            attachments: [
+              {
+                "@odata.type": "#microsoft.graph.fileAttachment",
+                name: fileName,
+                contentType: "application/pdf",
+                contentBytes: base64Pdf
+              }
+            ]
+          },
+          saveToSentItems: true
+        };
+
+        const resp = await fetch("https://graph.microsoft.com/v1.0/me/sendMail", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(mailPayload)
+        });
+
+        if (!resp.ok) {
+          const errText = await resp.text();
+          throw new Error(errText || resp.statusText);
+        }
+        toast("✅ Rapport envoyé via Outlook à " + toEmail);
+      } catch (e) {
+        alert("Erreur Outlook : " + (e.message || e));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✉️ Envoyer par Outlook";
+      }
+    }
+
+    // Logique Locale & Gestion des Données
     const MODULES_BY_UEP = {
       "MEF": 6,
       "ARMA": 5,
@@ -474,117 +689,29 @@
       return localStorage.getItem(TITLE_KEY) || "Module";
     }
 
-    const SUB_KEY = "qc_inspector_pro_sub_units_v1";
-    let subConfig = loadSubConfig();
-    let editDraft = { label: "Module", names: [] };
-
-    function loadSubConfig() {
-      try { return JSON.parse(localStorage.getItem(SUB_KEY) || "{}") || {}; }
-      catch { return {}; }
-    }
-
-    function persistSubConfig() {
-      localStorage.setItem(SUB_KEY, JSON.stringify(subConfig));
-    }
-
-    function esc(v) {
-      return String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    }
-
-    function defaultSub(uep) {
-      const n = MODULES_BY_UEP[uep] || 4;
-      return { label: zoneLabel, names: Array.from({ length: n }, (_, i) => `${zoneLabel} ${i + 1}`) };
-    }
-
-    function getSub(uep) {
-      const c = subConfig[uep];
-      if (c && Array.isArray(c.names) && c.names.length) return c;
-      return defaultSub(uep);
-    }
-
     function applyZoneLabel() {
+      document.getElementById("moduleLabelText").textContent = zoneLabel;
+      document.getElementById("moduleTitleInput").value = zoneLabel;
       fillModules();
     }
 
-    function toggleSubEditor() {
-      const box = document.getElementById("subEditor");
-      if (box.classList.contains("open")) return closeSubEditor();
-      const uep = document.getElementById("fUep").value;
-      const cur = getSub(uep);
-      editDraft = { label: cur.label, names: cur.names.slice() };
-      document.getElementById("subEditorUep").textContent = uep;
-      document.getElementById("subLabelInput").value = editDraft.label;
-      renderSubRows();
-      box.classList.add("open");
+    function toggleModuleTitleEdit() {
+      const box = document.getElementById("moduleTitleEditBox");
+      box.classList.toggle("open");
+      if (box.classList.contains("open")) {
+        const inp = document.getElementById("moduleTitleInput");
+        inp.value = zoneLabel;
+        inp.focus();
+      }
     }
 
-    function closeSubEditor() {
-      document.getElementById("subEditor").classList.remove("open");
-    }
-
-    function renderSubRows() {
-      document.getElementById("subRows").innerHTML = editDraft.names.map((n, i) => `
-        <div class="sub-row">
-          <span class="num">${i + 1}</span>
-          <input type="text" value="${esc(n)}" oninput="editDraft.names[${i}] = this.value" />
-          <button type="button" class="sub-del" title="Supprimer" onclick="removeSubRow(${i})">×</button>
-        </div>
-      `).join("");
-    }
-
-    function addSubRow() {
-      const label = (editDraft.label || "").trim() || "Module";
-      editDraft.names.push(`${label} ${editDraft.names.length + 1}`);
-      renderSubRows();
-    }
-
-    function removeSubRow(i) {
-      if (editDraft.names.length <= 1) return toast("Au moins une sous-unité est requise");
-      editDraft.names.splice(i, 1);
-      renderSubRows();
-    }
-
-    function autoNumberSub() {
-      const label = (editDraft.label || "").trim() || "Module";
-      editDraft.names = editDraft.names.map((_, i) => `${label} ${i + 1}`);
-      renderSubRows();
-    }
-
-    function applyTypeToAll() {
-      const label = (editDraft.label || "").trim() || "Module";
-      if (!confirm(`Renommer toutes les UEP en « ${label} 1, 2, 3… » ? (les noms personnalisés seront remplacés)`)) return;
-      Object.keys(MODULES_BY_UEP).forEach(u => {
-        subConfig[u] = { label, names: Array.from({ length: MODULES_BY_UEP[u] }, (_, i) => `${label} ${i + 1}`) };
-      });
-      persistSubConfig();
-      closeSubEditor();
-      fillModules();
-      toast(`Type appliqué à toutes les UEP : ${label}`);
-    }
-
-    function resetSub() {
-      const uep = document.getElementById("fUep").value;
-      delete subConfig[uep];
-      persistSubConfig();
-      const cur = getSub(uep);
-      editDraft = { label: cur.label, names: cur.names.slice() };
-      document.getElementById("subLabelInput").value = editDraft.label;
-      renderSubRows();
-      fillModules();
-      toast("Noms réinitialisés");
-    }
-
-    function saveSubEditor() {
-      const uep = document.getElementById("fUep").value;
-      const label = (editDraft.label || "").trim() || "Module";
-      let names = editDraft.names.map(n => n.trim()).filter(Boolean);
-      if (!names.length) return toast("Ajoutez au moins un nom");
-      if (new Set(names).size !== names.length) return toast("Deux noms identiques : rendez-les uniques");
-      subConfig[uep] = { label, names };
-      persistSubConfig();
-      closeSubEditor();
-      fillModules();
-      toast(`${uep} : noms enregistrés`);
+    function saveModuleTitle() {
+      const val = document.getElementById("moduleTitleInput").value.trim();
+      zoneLabel = val || "Module";
+      localStorage.setItem(TITLE_KEY, zoneLabel);
+      applyZoneLabel();
+      document.getElementById("moduleTitleEditBox").classList.remove("open");
+      toast(`Titre mis à jour : ${zoneLabel}`);
     }
 
     function loadItems() {
@@ -609,7 +736,7 @@
       el.textContent = msg;
       el.style.display = "block";
       clearTimeout(window._t);
-      window._t = setTimeout(() => { el.style.display = "none"; }, 2600);
+      window._t = setTimeout(() => { el.style.display = "none"; }, 3000);
     }
 
     function openView(name) {
@@ -631,61 +758,45 @@
 
     function fillModules() {
       const uep = document.getElementById("fUep").value;
-      const sub = getSub(uep);
+      const count = MODULES_BY_UEP[uep] || 4;
       const modSel = document.getElementById("fModule");
-      const prev = modSel.value;
-      modSel.innerHTML = sub.names
-        .map(n => `<option value="${esc(n)}">${esc(n)}</option>`)
-        .join("");
-      if (sub.names.includes(prev)) modSel.value = prev;
-      document.getElementById("moduleLabelText").textContent = sub.label;
+      modSel.innerHTML = Array.from({ length: count }, (_, i) =>
+        `<option value="${zoneLabel} ${i + 1}">${zoneLabel} ${i + 1}</option>`
+      ).join("");
     }
 
-    async function loadOriented(file) {
-      if (window.createImageBitmap) {
-        try {
-          const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
-          return { src: bmp, w: bmp.width, h: bmp.height };
-        } catch (err) {}
-      }
-      return new Promise((resolve, reject) => {
-        const url = URL.createObjectURL(file);
-        const img = new Image();
-        img.onload = () => resolve({ src: img, w: img.naturalWidth, h: img.naturalHeight });
-        img.onerror = reject;
-        img.src = url;
-      });
-    }
-
-    async function addPhotos(e) {
+    function addPhotos(e) {
       const files = Array.from(e.target.files || []);
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const maxSide = 1600;
+            const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+            const w = Math.round(img.width * scale);
+            const h = Math.round(img.height * scale);
+
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(img, 0, 0, w, h);
+
+            draftPhotos.push({
+              dataUrl: canvas.toDataURL("image/jpeg", 0.90),
+              width: w,
+              height: h
+            });
+            renderThumbs();
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
       e.target.value = "";
-      for (const file of files) {
-        try {
-          const { src, w: ow, h: oh } = await loadOriented(file);
-          const scale = Math.min(1, 1600 / Math.max(ow, oh));
-          const w = Math.round(ow * scale);
-          const h = Math.round(oh * scale);
-
-          const canvas = document.createElement("canvas");
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext("2d");
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = "high";
-          ctx.drawImage(src, 0, 0, w, h);
-          if (src.close) src.close();
-
-          draftPhotos.push({
-            dataUrl: canvas.toDataURL("image/jpeg", 0.90),
-            width: w,
-            height: h
-          });
-        } catch (err) {
-          toast("Photo illisible");
-        }
-      }
-      renderThumbs();
     }
 
     function rotateDraftPhoto(idx) {
@@ -737,7 +848,7 @@
         type: document.getElementById("fType").value,
         user: document.getElementById("fUser").value.trim() || "Contrôleur",
         uep: document.getElementById("fUep").value,
-        zoneTitle: getSub(document.getElementById("fUep").value).label,
+        zoneTitle: zoneLabel,
         module: document.getElementById("fModule").value,
         ref: document.getElementById("fRef").value.trim() || "-",
         status: document.getElementById("fStatus").value,
@@ -813,7 +924,7 @@
       doc.setFontSize(15);
       doc.text("QC Inspector Pro - Rapport Qualite", margin, 16);
       doc.setFontSize(9);
-      doc.text(`Export local HD : ${new Date().toLocaleString("fr-FR")} | Total : ${list.length}`, margin, 22);
+      doc.text(`Export HD : ${new Date().toLocaleString("fr-FR")} | Total : ${list.length}`, margin, 22);
 
       doc.autoTable({
         startY: 27,
@@ -838,8 +949,9 @@
 
         x.photos.forEach((photoObj, pIdx) => {
           const src = typeof photoObj === "string" ? photoObj : photoObj.dataUrl;
-          const props = doc.getImageProperties(src);
-          const ratio = props.width / props.height;
+          const origW = photoObj.width || 1600;
+          const origH = photoObj.height || 1200;
+          const ratio = origW / origH;
 
           let drawW = maxImgW;
           let drawH = drawW / ratio;
@@ -936,6 +1048,8 @@
     }
 
     document.getElementById("fDate").valueAsDate = new Date();
+    const savedRecipient = localStorage.getItem("qc_last_recipient_email");
+    if (savedRecipient) document.getElementById("fRecipientEmail").value = savedRecipient;
     initUEPs();
     applyZoneLabel();
     persistItems();
